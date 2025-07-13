@@ -1,0 +1,37 @@
+{
+  "name": "prover-sim-backend",
+  "version": "1.0.0",
+  "description": "Backend proxy server for ProverSim - handles Vast.ai API calls and CORS",
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "build": "echo 'No build step required'",
+    "test": "echo 'Tests not implemented yet'"
+  },
+  "keywords": [
+    "prover",
+    "vast.ai",
+    "proxy",
+    "api",
+    "cors"
+  ],
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "axios": "^1.6.2",
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0",
+    "dotenv": "^16.3.1",
+    "express-rate-limit": "^7.1.5",
+    "compression": "^1.7.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "ProverSim Team",
+  "license": "MIT"
+} 

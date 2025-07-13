@@ -1,0 +1,40 @@
+/* Fallback fonts for compatibility */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* Succinct Design System Fonts */
+/* Note: Replace with actual font files when available */
+@font-face {
+  font-family: 'ABCOracle';
+  src: local('Inter'), local('system-ui');
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ABCViafont';
+  src: local('Inter'), local('system-ui');
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+/* CSS directives for Tailwind CSS - processed by build tool */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Ensure zero border radius globally */
+* {
+  border-radius: 0 !important;
+}
+
+/* Custom component overrides for external libraries */
+.rounded,
+.rounded-sm,
+.rounded-md,
+.rounded-lg,
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl,
+.rounded-full {
+  border-radius: 0 !important;
+}
