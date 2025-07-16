@@ -1125,6 +1125,57 @@ app.post('/api/vast/ssh-key', async (req, res) => {
   }
 });
 
+// Fetch instance logs
+app.post('/api/vast/logs', async (req, res) => {
+  try {
+    const { apiKey, instanceId } = req.body;
+    
+    if (!apiKey || !instanceId) {
+      return res.status(400).json({
+        error: 'API key and instance ID are required'
+      });
+    }
+
+    console.log(`📋 Requesting logs for instance ${instanceId}`);
+    
+    // Make PUT request to Vast.ai API to request logs
+    const response = await axios.put(`${VAST_AI_BASE_URL}/instances/request_logs/${instanceId}`, {}, {
+      headers: createVastAiHeaders(),
+      params: { api_key: apiKey },
+      timeout: 30000
+    });
+    
+    console.log(`📋 Logs request response status: ${response.status}`);
+    
+    if (response.data && response.data.result_url) {
+      // Got S3 URL, now fetch the actual logs
+      console.log('📋 Fetching logs from S3 URL...');
+      const logsResponse = await axios.get(response.data.result_url, {
+        timeout: 30000
+      });
+      
+      res.json({
+        success: true,
+        logs: logsResponse.data,
+        result_url: response.data.result_url
+      });
+    } else {
+      res.json({
+        success: false,
+        error: 'No logs URL provided by Vast.ai',
+        raw_response: response.data
+      });
+    }
+    
+  } catch (error) {
+    console.error('🚨 Failed to fetch logs:', error.message);
+    if (error.response) {
+      console.error('📋 Vast.ai logs API error details:', error.response.data);
+    }
+    handleVastAiError(error, res);
+  }
+});
+
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({

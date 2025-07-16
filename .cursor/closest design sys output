@@ -1,0 +1,460 @@
+import React, { useState } from 'react';
+import { CheckCircle, Circle, ExternalLink, Copy, AlertCircle, ArrowRight } from 'lucide-react';
+
+// Custom styles for the design system colors
+const styles = `
+  .bg-succinct-pink { background-color: #FE11C5; }
+  .text-succinct-pink { color: #FE11C5; }
+  .border-succinct-pink { border-color: #FE11C5; }
+  .bg-succinct-pink\\/5 { background-color: rgba(254, 17, 197, 0.05); }
+  .bg-succinct-pink\\/10 { background-color: rgba(254, 17, 197, 0.1); }
+  .text-text-primary { color: #171717; }
+  .text-text-secondary { color: #737373; }
+  .text-text-subtle { color: #A3A3A3; }
+  .border-border-default { border-color: #D4D4D4; }
+  .border-border-subtle { border-color: #E5E7EB; }
+  .bg-bg-default { background-color: #FFFFFF; }
+  .bg-bg-subtle { background-color: #F5F5F5; }
+  .text-status-success { color: #16A34A; }
+  .bg-status-success { background-color: #16A34A; }
+  .border-status-success { border-color: #16A34A; }
+  .bg-status-success\\/5 { background-color: rgba(22, 163, 74, 0.05); }
+  .bg-status-success\\/10 { background-color: rgba(22, 163, 74, 0.1); }
+  .bg-status-success\\/20 { background-color: rgba(22, 163, 74, 0.2); }
+  .border-status-success\\/20 { border-color: rgba(22, 163, 74, 0.2); }
+  .font-oracle { font-family: Inter, sans-serif; }
+  .font-viafont { font-family: Manrope, sans-serif; }
+  .hover\\:bg-succinct-pink\\/5:hover { background-color: rgba(254, 17, 197, 0.05); }
+  .hover\\:bg-succinct-pink\\/10:hover { background-color: rgba(254, 17, 197, 0.1); }
+  .hover\\:bg-opacity-80:hover { opacity: 0.8; }
+  .active\\:bg-opacity-60:active { opacity: 0.6; }
+  .focus\\:border-succinct-pink:focus { border-color: #FE11C5; }
+`;
+
+const ProverDeploymentApp = () => {
+  const [currentPhase, setCurrentPhase] = useState(1);
+  const [phase1Progress, setPhase1Progress] = useState({
+    proverCreated: false,
+    staked: false,
+    delegated: false,
+    proverAddress: '',
+    privateKey: ''
+  });
+  const [phase2Progress, setPhase2Progress] = useState({
+    accountCreated: false,
+    billingSetup: false,
+    apiKeyGenerated: false,
+    apiKey: ''
+  });
+  const [phase3Data, setPhase3Data] = useState({
+    proverAddress: '',
+    privateKey: '',
+    apiKey: ''
+  });
+  const [deploymentStatus, setDeploymentStatus] = useState('');
+  const [isDeploying, setIsDeploying] = useState(false);
+
+  const updatePhase1Progress = (field, value) => {
+    setPhase1Progress(prev => ({ ...prev, [field]: value }));
+  };
+
+  const updatePhase2Progress = (field, value) => {
+    setPhase2Progress(prev => ({ ...prev, [field]: value }));
+  };
+
+  const updatePhase3Data = (field, value) => {
+    setPhase3Data(prev => ({ ...prev, [field]: value }));
+  };
+
+  const isPhase1Complete = () => {
+    return phase1Progress.proverCreated && 
+           phase1Progress.staked && 
+           phase1Progress.delegated &&
+           phase1Progress.proverAddress &&
+           phase1Progress.privateKey;
+  };
+
+  const isPhase2Complete = () => {
+    return phase2Progress.accountCreated && 
+           phase2Progress.billingSetup && 
+           phase2Progress.apiKeyGenerated &&
+           phase2Progress.apiKey;
+  };
+
+  const canDeploy = () => {
+    return phase3Data.proverAddress && 
+           phase3Data.privateKey && 
+           phase3Data.apiKey;
+  };
+
+  const handleDeploy = async () => {
+    setIsDeploying(true);
+    setDeploymentStatus('Initializing deployment...');
+    
+    // Simulate deployment process
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setDeploymentStatus('Connecting to Vast.ai...');
+    
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setDeploymentStatus('Validating prover configuration...');
+    
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setDeploymentStatus('Deploying prover node...');
+    
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    setDeploymentStatus('Deployment successful! Your prover is now online.');
+    setIsDeploying(false);
+  };
+
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text);
+  };
+
+  const ChecklistItem = ({ completed, children, onClick }) => (
+    <div 
+      className={`flex items-center gap-3 p-3 border bg-bg-default hover:bg-bg-subtle cursor-pointer transition-colors ${completed ? 'border-succinct-pink' : 'border-border-default'}`}
+      onClick={onClick}
+      style={{ borderRadius: '0' }}
+    >
+      {completed ? (
+        <CheckCircle className="w-5 h-5 text-succinct-pink flex-shrink-0" />
+      ) : (
+        <Circle className="w-5 h-5 text-text-subtle flex-shrink-0" />
+      )}
+      <span className={`font-viafont text-sm ${completed ? 'text-text-primary' : 'text-text-secondary'}`}>
+        {children}
+      </span>
+    </div>
+  );
+
+  const PhaseCard = ({ phase, title, description, isActive, isCompleted, onActivate }) => (
+    <div 
+      className={`p-4 border cursor-pointer transition-colors ${
+        isActive 
+          ? 'border-succinct-pink bg-succinct-pink/5' 
+          : isCompleted 
+            ? 'border-status-success bg-status-success/5' 
+            : 'border-border-default bg-bg-default hover:bg-bg-subtle'
+      }`}
+      onClick={onActivate}
+      style={{ borderRadius: '0' }}
+    >
+      <div className="flex items-center gap-3 mb-2">
+        <div 
+          className={`w-8 h-8 flex items-center justify-center font-oracle font-semibold text-sm ${
+            isActive 
+              ? 'bg-succinct-pink text-white' 
+              : isCompleted 
+                ? 'bg-status-success text-white' 
+                : 'bg-neutral-200 text-text-secondary'
+          }`}
+          style={{ borderRadius: '50%' }}
+        >
+          {isCompleted ? '✓' : phase}
+        </div>
+        <h3 className="font-oracle text-lg font-semibold text-text-primary">{title}</h3>
+      </div>
+      <p className="font-viafont text-sm text-text-secondary">{description}</p>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-neutral-50 font-viafont">
+      <style>{styles}</style>
+      {/* Header */}
+      <div className="bg-bg-default border-b border-border-default">
+        <div className="max-w-4xl mx-auto px-4 py-6">
+          <h1 className="font-oracle text-3xl font-bold text-text-primary mb-2">
+            Prover Node Deployment
+          </h1>
+          <p className="font-viafont text-base text-text-secondary">
+            Deploy your prover node in three simple steps
+          </p>
+        </div>
+      </div>
+
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        {/* Phase Navigation */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          <PhaseCard 
+            phase="1"
+            title="Succinct Setup"
+            description="Create prover, stake tokens, and delegate"
+            isActive={currentPhase === 1}
+            isCompleted={isPhase1Complete()}
+            onActivate={() => setCurrentPhase(1)}
+          />
+          <PhaseCard 
+            phase="2"
+            title="Vast.ai Setup"
+            description="Create account, setup billing, get API key"
+            isActive={currentPhase === 2}
+            isCompleted={isPhase2Complete()}
+            onActivate={() => setCurrentPhase(2)}
+          />
+          <PhaseCard 
+            phase="3"
+            title="Deploy"
+            description="Enter credentials and deploy your prover"
+            isActive={currentPhase === 3}
+            isCompleted={deploymentStatus.includes('successful')}
+            onActivate={() => setCurrentPhase(3)}
+          />
+        </div>
+
+        {/* Phase Content */}
+        {currentPhase === 1 && (
+          <div className="space-y-6">
+            <div className="bg-bg-default p-6 border border-border-default" style={{ borderRadius: '0' }}>
+              <div className="flex items-center gap-3 mb-4">
+                <h2 className="font-oracle text-xl font-semibold text-text-primary">
+                  Phase 1: Succinct Setup
+                </h2>
+                <ExternalLink className="w-4 h-4 text-text-subtle" />
+              </div>
+              
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="font-viafont text-sm font-medium text-text-secondary">Platform:</span>
+                  <a href="https://staking.sepolia.succinct.xyz" className="font-viafont text-sm text-succinct-pink hover:underline">
+                    staking.sepolia.succinct.xyz
+                  </a>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <ChecklistItem 
+                  completed={phase1Progress.proverCreated}
+                  onClick={() => updatePhase1Progress('proverCreated', !phase1Progress.proverCreated)}
+                >
+                  Create prover account and save prover address
+                </ChecklistItem>
+                <ChecklistItem 
+                  completed={phase1Progress.staked}
+                  onClick={() => updatePhase1Progress('staked', !phase1Progress.staked)}
+                >
+                  Stake 1000 testPROVE tokens
+                </ChecklistItem>
+                <ChecklistItem 
+                  completed={phase1Progress.delegated}
+                  onClick={() => updatePhase1Progress('delegated', !phase1Progress.delegated)}
+                >
+                  Delegate to fresh wallet address
+                </ChecklistItem>
+              </div>
+
+              <div className="mt-6 space-y-4">
+                <div>
+                  <label className="block font-viafont text-xs font-medium uppercase tracking-wide text-text-secondary mb-2">
+                    Prover Address
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="0x..."
+                    value={phase1Progress.proverAddress}
+                    onChange={(e) => updatePhase1Progress('proverAddress', e.target.value)}
+                    className="w-full h-10 px-4 border border-border-default bg-bg-default text-sm font-viafont focus:outline-none focus:border-succinct-pink"
+                    style={{ borderRadius: '0' }}
+                  />
+                </div>
+                <div>
+                  <label className="block font-viafont text-xs font-medium uppercase tracking-wide text-text-secondary mb-2">
+                    Delegation Wallet Private Key
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="Private key from delegation wallet"
+                    value={phase1Progress.privateKey}
+                    onChange={(e) => updatePhase1Progress('privateKey', e.target.value)}
+                    className="w-full h-10 px-4 border border-border-default bg-bg-default text-sm font-viafont focus:outline-none focus:border-succinct-pink"
+                    style={{ borderRadius: '0' }}
+                  />
+                </div>
+              </div>
+
+              {isPhase1Complete() && (
+                <div className="mt-6 flex items-center gap-2 p-3 bg-status-success/10 border border-status-success/20" style={{ borderRadius: '0' }}>
+                  <CheckCircle className="w-5 h-5 text-status-success" />
+                  <span className="font-viafont text-sm text-status-success">
+                    Phase 1 completed successfully!
+                  </span>
+                  <button
+                    onClick={() => setCurrentPhase(2)}
+                    className="ml-auto inline-flex items-center gap-2 h-8 px-3 bg-succinct-pink text-white text-sm font-medium font-viafont hover:bg-opacity-80 transition-colors"
+                    style={{ borderRadius: '0' }}
+                  >
+                    Next Phase <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {currentPhase === 2 && (
+          <div className="space-y-6">
+            <div className="bg-bg-default p-6 rounded-none border border-border-default">
+              <div className="flex items-center gap-3 mb-4">
+                <h2 className="font-oracle text-xl font-semibold text-text-primary">
+                  Phase 2: Vast.ai Setup
+                </h2>
+                <ExternalLink className="w-4 h-4 text-text-subtle" />
+              </div>
+              
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="font-viafont text-sm font-medium text-text-secondary">Platform:</span>
+                  <a href="https://vast.ai" className="font-viafont text-sm text-succinct-pink hover:underline">
+                    vast.ai
+                  </a>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <ChecklistItem 
+                  completed={phase2Progress.accountCreated}
+                  onClick={() => updatePhase2Progress('accountCreated', !phase2Progress.accountCreated)}
+                >
+                  Create Vast.ai account and verify email
+                </ChecklistItem>
+                <ChecklistItem 
+                  completed={phase2Progress.billingSetup}
+                  onClick={() => updatePhase2Progress('billingSetup', !phase2Progress.billingSetup)}
+                >
+                  Setup billing and add credits ($10 minimum recommended)
+                </ChecklistItem>
+                <ChecklistItem 
+                  completed={phase2Progress.apiKeyGenerated}
+                  onClick={() => updatePhase2Progress('apiKeyGenerated', !phase2Progress.apiKeyGenerated)}
+                >
+                  Generate API key from Account > API Keys
+                </ChecklistItem>
+              </div>
+
+              <div className="mt-6">
+                <label className="block font-viafont text-xs font-medium uppercase tracking-wide text-text-secondary mb-2">
+                  Vast.ai API Key
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    placeholder="Your Vast.ai API key"
+                    value={phase2Progress.apiKey}
+                    onChange={(e) => updatePhase2Progress('apiKey', e.target.value)}
+                    className="flex-1 h-10 px-4 rounded-none border border-border-default bg-bg-default text-sm font-viafont focus:outline-none focus:border-succinct-pink"
+                  />
+                  <button
+                    onClick={() => copyToClipboard(phase2Progress.apiKey)}
+                    className="h-10 px-3 rounded-none border border-border-default bg-bg-default hover:bg-bg-subtle text-text-secondary transition-colors"
+                  >
+                    <Copy className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {isPhase2Complete() && (
+                <div className="mt-6 flex items-center gap-2 p-3 bg-status-success/10 border border-status-success/20 rounded-none">
+                  <CheckCircle className="w-5 h-5 text-status-success" />
+                  <span className="font-viafont text-sm text-status-success">
+                    Phase 2 completed successfully!
+                  </span>
+                  <button
+                    onClick={() => setCurrentPhase(3)}
+                    className="ml-auto inline-flex items-center gap-2 h-8 px-3 rounded-none bg-succinct-pink text-white text-sm font-medium font-viafont hover:bg-opacity-80 transition-colors"
+                  >
+                    Next Phase <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {currentPhase === 3 && (
+          <div className="space-y-6">
+            <div className="bg-bg-default p-6 rounded-none border border-border-default">
+              <h2 className="font-oracle text-xl font-semibold text-text-primary mb-4">
+                Phase 3: Deploy Your Prover
+              </h2>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block font-viafont text-xs font-medium uppercase tracking-wide text-text-secondary mb-2">
+                    Prover Address
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="0x... (from Phase 1)"
+                    value={phase3Data.proverAddress}
+                    onChange={(e) => updatePhase3Data('proverAddress', e.target.value)}
+                    className="w-full h-10 px-4 rounded-none border border-border-default bg-bg-default text-sm font-viafont focus:outline-none focus:border-succinct-pink"
+                  />
+                </div>
+                <div>
+                  <label className="block font-viafont text-xs font-medium uppercase tracking-wide text-text-secondary mb-2">
+                    Private Key
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="Delegation wallet private key (from Phase 1)"
+                    value={phase3Data.privateKey}
+                    onChange={(e) => updatePhase3Data('privateKey', e.target.value)}
+                    className="w-full h-10 px-4 rounded-none border border-border-default bg-bg-default text-sm font-viafont focus:outline-none focus:border-succinct-pink"
+                  />
+                </div>
+                <div>
+                  <label className="block font-viafont text-xs font-medium uppercase tracking-wide text-text-secondary mb-2">
+                    API Key
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="Vast.ai API key (from Phase 2)"
+                    value={phase3Data.apiKey}
+                    onChange={(e) => updatePhase3Data('apiKey', e.target.value)}
+                    className="w-full h-10 px-4 rounded-none border border-border-default bg-bg-default text-sm font-viafont focus:outline-none focus:border-succinct-pink"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-6 flex items-center gap-4">
+                <button
+                  onClick={handleDeploy}
+                  disabled={!canDeploy() || isDeploying}
+                  className="inline-flex items-center justify-center h-10 px-6 py-2 rounded-none bg-succinct-pink text-white text-sm font-medium font-viafont transition-colors hover:bg-opacity-80 active:bg-opacity-60 disabled:pointer-events-none disabled:opacity-50"
+                >
+                  {isDeploying ? 'Deploying...' : 'Deploy Prover'}
+                </button>
+                
+                {!canDeploy() && (
+                  <div className="flex items-center gap-2 text-text-secondary">
+                    <AlertCircle className="w-4 h-4" />
+                    <span className="font-viafont text-sm">
+                      Please fill in all required fields
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {deploymentStatus && (
+                <div className="mt-4 p-3 bg-neutral-100 border border-border-default rounded-none">
+                  <div className="flex items-center gap-2">
+                    {deploymentStatus.includes('successful') ? (
+                      <CheckCircle className="w-5 h-5 text-status-success" />
+                    ) : (
+                      <div className="w-5 h-5 border-2 border-succinct-pink border-t-transparent rounded-full animate-spin" />
+                    )}
+                    <span className="font-viafont text-sm text-text-primary">
+                      {deploymentStatus}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default ProverDeploymentApp;

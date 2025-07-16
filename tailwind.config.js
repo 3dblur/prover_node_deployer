@@ -6,88 +6,59 @@ export default {
   ],
   theme: {
     extend: {
-      // Exact Succinct Color Palette
+      // Step 1: Define the entire color palette with semantic names
       colors: {
-        // Primary brand colors
-        'primary-pink': '#FE11C5',
-        'dark-gray': '#6B6F71',
-        'light-gray': '#ADADAD',
-        'white': '#FFFFFF',
-        'black': '#000000',
-        
-        // Status colors
-        'success-green': '#22C55E',
-        'warning-yellow': '#FBBF24',
-        'error-red': '#EF4444',
-        
-        // Alias for compatibility
-        primary: {
-          50: '#fef2f2',
-          500: '#FE11C5',
-          600: '#e60fb4',
-          700: '#cc0ea0',
-        }
+        'succinct-pink': '#FE11C5',
+        'text-primary': '#171717',
+        'text-secondary': '#737373',
+        'text-subtle': '#A3A3A3',
+        'border-default': '#D4D4D4',
+        'border-subtle': '#E5E7EB',
+        'bg-default': '#FFFFFF',
+        'bg-subtle': '#F5F5F5',
+        'status-success': '#16A34A',
+        'status-warning': '#CA8A04',
+        'status-danger': '#DC2626',
       },
       
-      // Succinct Typography - ABCOracle & ABCViafont
+      // Step 2: Define the font families using Inter and Manrope (free alternatives)
       fontFamily: {
-        'oracle': ['ABCOracle', 'system-ui', 'sans-serif'],
-        'viafont': ['ABCViafont', 'system-ui', 'sans-serif'],
-        'sans': ['ABCViafont', 'system-ui', 'sans-serif'], // Default to body font
+        oracle: ['Inter', 'sans-serif'],
+        viafont: ['Manrope', 'sans-serif'],
+        sans: ['Inter', 'sans-serif'], // Default to Inter
       },
       
-      // Exact Font Hierarchy
-      fontSize: {
-        // Main Headings (h1)
-        'heading-main': ['2.25rem', { lineHeight: '1.2', fontWeight: '600' }], // 36px
-        // Sub-Headings (h2) 
-        'heading-sub': ['1.5rem', { lineHeight: '1.3', fontWeight: '500' }], // 24px
-        // Body Text
-        'body': ['1rem', { lineHeight: '1.5', fontWeight: '400' }], // 16px
-        // Labels & Captions
-        'caption': ['0.875rem', { lineHeight: '1.4', fontWeight: '300' }], // 14px
-      },
-      
-      // Exact Spacing Scale
-      spacing: {
-        'xs': '8px',
-        'sm': '16px', 
-        'md': '24px',
-        'lg': '32px',
-        'xl': '48px',
-        'xxl': '64px',
-        
-        // Grid system
-        'gutter': '24px', // 1.5rem
-      },
-      
-      // Zero Border Radius - Override ALL defaults
+      // Step 3: Ensure border radius follows sharp design (0px default)
       borderRadius: {
-        'none': '0px',
-        'DEFAULT': '0px',
-        'sm': '0px',
-        'md': '0px',
-        'lg': '0px',
-        'xl': '0px',
-        '2xl': '0px',
-        '3xl': '0px',
-        'full': '0px',
+        'none': '0',
+        'full': '9999px', // for circles only
       },
       
-      // Grid System
+      // Add max-width for 1400px container as per design system
       maxWidth: {
         'container': '1400px',
       },
       
-      // Box Shadow for Cards
-      boxShadow: {
-        'card': '0 4px 6px rgba(0, 0, 0, 0.1)',
+      // Spacing follows 4px base unit (already matches Tailwind default)
+      spacing: {
+        // Tailwind's default spacing already follows 4px base unit
+        // keeping for reference: 1=4px, 2=8px, 3=12px, 4=16px, 6=24px, 8=32px, 10=40px
       },
       
-      // Grid columns (12-column system)
-      gridTemplateColumns: {
-        '12': 'repeat(12, minmax(0, 1fr))',
-      }
+      // Typography scale from design system
+      fontSize: {
+        'xs': ['12px', { lineHeight: '16px', fontWeight: '500' }], // UPPERCASE LABELS
+        'sm': ['14px', { lineHeight: '20px', fontWeight: '400' }], // Body text, button text
+        'base': ['16px', { lineHeight: '24px', fontWeight: '400' }], // Prover names
+        'lg': ['18px', { lineHeight: '28px', fontWeight: '500' }], // Section titles
+        '3xl': ['30px', { lineHeight: '36px', fontWeight: '600' }], // Page titles
+        '5xl': ['48px', { lineHeight: '54px', fontWeight: '600' }], // Large metrics
+      },
+      
+      // Transitions for smooth interactions (200ms)
+      transitionDuration: {
+        'default': '200ms',
+      },
     },
   },
   plugins: [],

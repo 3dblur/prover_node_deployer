@@ -1,2 +1,6 @@
 export { StepContent } from './StepContent'
-export { CompletionPage } from './CompletionPage' 
+export { CompletionPage } from './CompletionPage'
+export { WizardLayout, type WizardStep } from './WizardLayout'
+export { TutorialModal, type TutorialModalProps } from './TutorialModal'
+export { HelpIcon, type HelpIconProps } from './HelpIcon'
+export { ChecklistItem, type ChecklistItemProps } from './ChecklistItem' 

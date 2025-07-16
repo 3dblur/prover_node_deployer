@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { CheckCircle, AlertCircle, Loader, ExternalLink, Copy } from 'lucide-react'
 import { Card, CardContent, CardTitle, Button } from '../common'
 import type { DeploymentProgress, VastAIInstance } from '../../services/vastai-proxy'
@@ -10,6 +10,8 @@ interface DeploymentStatusProps {
   logs: string[]
   onRetry?: () => void
   onClose?: () => void
+  onRefreshLogs?: () => void
+  isFetchingLogs?: boolean
 }
 
 export function DeploymentStatus({ 
@@ -18,10 +20,23 @@ export function DeploymentStatus({
   instance, 
   logs, 
   onRetry, 
-  onClose 
+  onClose, 
+  onRefreshLogs,
+  isFetchingLogs = false
 }: DeploymentStatusProps) {
   const [showLogs, setShowLogs] = useState(false)
   const [copiedInstanceId, setCopiedInstanceId] = useState(false)
+
+  // Auto-show logs when deployment completes successfully
+  useEffect(() => {
+    if (progress?.status === 'completed' && !isDeploying) {
+      setShowLogs(true)
+    }
+    // Also show logs during deployment if there are any logs
+    if (logs.length > 0 && !showLogs) {
+      setShowLogs(true)
+    }
+  }, [progress?.status, isDeploying, logs.length, showLogs])
 
   const getStatusIcon = () => {
     if (!progress) return <Loader className="w-5 h-5 animate-spin text-blue-600" />
@@ -61,7 +76,10 @@ export function DeploymentStatus({
     }
   }
 
-  const formatHourlyRate = (rate: number) => {
+  const formatHourlyRate = (rate: number | undefined) => {
+    if (rate === undefined || rate === null || isNaN(rate)) {
+      return 'N/A'
+    }
     return `$${rate.toFixed(3)}/hr`
   }
 
@@ -243,23 +261,43 @@ export function DeploymentStatus({
               <h4 className="font-viafont text-caption font-medium text-black">
                 Deployment Logs
               </h4>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => setShowLogs(!showLogs)}
-              >
-                {showLogs ? 'Hide' : 'Show'} Logs
-              </Button>
+              <div className="flex items-center space-x-2">
+                {onRefreshLogs && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={onRefreshLogs}
+                    disabled={isFetchingLogs}
+                    className="text-blue-600 hover:text-blue-700"
+                  >
+                    {isFetchingLogs ? (
+                      <Loader className="w-4 h-4 animate-spin" />
+                    ) : (
+                      'Refresh Logs'
+                    )}
+                  </Button>
+                )}
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setShowLogs(!showLogs)}
+                >
+                  {showLogs ? 'Hide' : 'Show'} Logs
+                </Button>
+              </div>
             </div>
             
             {showLogs && (
               <div className="bg-black text-green-400 p-md font-mono text-xs max-h-64 overflow-y-auto">
                 {logs.length > 0 ? (
-                  logs.map((log, index) => (
-                    <div key={index} className="mb-1">
-                      {log}
-                    </div>
-                  ))
+                  <>
+                    <div className="text-yellow-400 mb-2">📋 Logs ({logs.length} entries):</div>
+                    {logs.map((log, index) => (
+                      <div key={index} className="mb-1">
+                        {log}
+                      </div>
+                    ))}
+                  </>
                 ) : (
                   <div className="text-gray-500">
                     No logs available yet. Logs will appear here during deployment.

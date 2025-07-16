@@ -5,7 +5,7 @@ export interface VastAIInstance {
   cpu_cores: number
   ram_gb: number
   disk_gb: number
-  hourly_rate: number
+  hourly_rate?: number
   ssh_host?: string
   ssh_port?: number
   public_ipaddr?: string
@@ -30,7 +30,7 @@ export interface DeploymentProgress {
 }
 
 class VastAIProxyService {
-  private baseUrl = 'http://localhost:3001/api/vast'
+  private baseUrl = 'http://localhost:3002/api/vast'
   
   async validateApiKey(apiKey: string): Promise<{ valid: boolean; error?: string; details?: any }> {
     try {
@@ -385,6 +385,42 @@ class VastAIProxyService {
     } catch (error) {
       console.error('🚨 Failed to destroy instance:', error)
       return false
+    }
+  }
+
+  async getInstanceLogs(apiKey: string, instanceId: string): Promise<{ success: boolean; logs?: string; error?: string; result_url?: string }> {
+    try {
+      console.log(`📋 Fetching logs for instance ${instanceId} via backend proxy`)
+      const response = await fetch(`${this.baseUrl}/logs`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ apiKey, instanceId })
+      })
+      
+      const data = await response.json()
+      
+      if (response.ok && data.success) {
+        console.log('✅ Logs fetched successfully')
+        return {
+          success: true,
+          logs: data.logs,
+          result_url: data.result_url
+        }
+      } else {
+        console.error('❌ Failed to fetch logs:', data.error)
+        return {
+          success: false,
+          error: data.error || 'Failed to fetch logs'
+        }
+      }
+    } catch (error) {
+      console.error('🚨 Failed to fetch instance logs:', error)
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      }
     }
   }
 }

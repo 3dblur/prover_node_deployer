@@ -94,6 +94,14 @@ export class DeploymentService {
     return this.vastProxy.getInstanceStatus(apiKey, instanceId);
   }
 
+  async destroyInstance(apiKey: string, instanceId: string): Promise<boolean> {
+    return this.vastProxy.destroyInstance(apiKey, instanceId);
+  }
+
+  async getInstanceLogs(apiKey: string, instanceId: string): Promise<{ success: boolean; logs?: string; error?: string }> {
+    return this.vastProxy.getInstanceLogs(apiKey, instanceId);
+  }
+
   // Add other methods as needed
 }
 
