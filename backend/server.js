@@ -800,9 +800,17 @@ app.post('/api/vast/create', async (req, res) => {
 // Get instance status endpoint
 app.post('/api/vast/status', async (req, res) => {
   try {
+    console.log('📊 Status endpoint called with body:', JSON.stringify(req.body, null, 2));
+    
     const { apiKey, instanceId } = req.body;
     
     if (!apiKey || !instanceId) {
+      console.log('❌ Missing required parameters:', { 
+        hasApiKey: !!apiKey, 
+        apiKeyLength: apiKey?.length,
+        hasInstanceId: !!instanceId,
+        instanceId 
+      });
       return res.status(400).json({
         error: 'API key and instance ID are required'
       });
@@ -1128,53 +1136,202 @@ app.post('/api/vast/ssh-key', async (req, res) => {
 // Fetch instance logs
 app.post('/api/vast/logs', async (req, res) => {
   try {
+    console.log('📋 Logs endpoint called with body:', JSON.stringify(req.body, null, 2));
+    
     const { apiKey, instanceId } = req.body;
     
     if (!apiKey || !instanceId) {
+      console.log('❌ Missing required parameters for logs:', { 
+        hasApiKey: !!apiKey, 
+        apiKeyLength: apiKey?.length,
+        hasInstanceId: !!instanceId,
+        instanceId 
+      });
       return res.status(400).json({
         error: 'API key and instance ID are required'
       });
     }
 
-    console.log(`📋 Requesting logs for instance ${instanceId}`);
+    console.log(`📋 Requesting logs for instance ${instanceId} using proper Vast.ai API`);
     
-    // Make PUT request to Vast.ai API to request logs
-    const response = await axios.put(`${VAST_AI_BASE_URL}/instances/request_logs/${instanceId}`, {}, {
+    // Step 1: Request logs generation (PUT request)
+    console.log(`📋 Step 1: Requesting log generation...`);
+    const requestResponse = await axios.put(`${VAST_AI_BASE_URL}/instances/request_logs/${instanceId}`, {}, {
       headers: createVastAiHeaders(),
       params: { api_key: apiKey },
       timeout: 30000
     });
     
-    console.log(`📋 Logs request response status: ${response.status}`);
+    console.log(`📋 Log request response status: ${requestResponse.status}`);
     
-    if (response.data && response.data.result_url) {
-      // Got S3 URL, now fetch the actual logs
-      console.log('📋 Fetching logs from S3 URL...');
-      const logsResponse = await axios.get(response.data.result_url, {
+    // Step 2: Wait a moment, then get the logs URL
+    console.log(`📋 Step 2: Waiting 3 seconds for log generation...`);
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    
+    console.log(`📋 Step 3: Fetching logs URL...`);
+    const logsResponse = await axios.get(`${VAST_AI_BASE_URL}/instances/logs/${instanceId}`, {
+      headers: createVastAiHeaders(),
+      params: { api_key: apiKey },
+      timeout: 30000
+    });
+    
+    console.log(`📋 Logs URL response status: ${logsResponse.status}`);
+    console.log(`📋 Logs response data:`, logsResponse.data);
+    
+    if (logsResponse.data && logsResponse.data.logs_url) {
+      // Step 3: Download the actual logs from S3
+      console.log('📋 Step 4: Downloading logs from S3 URL...');
+      const s3Response = await axios.get(logsResponse.data.logs_url, {
         timeout: 30000
       });
       
       res.json({
         success: true,
-        logs: logsResponse.data,
-        result_url: response.data.result_url
+        logs: s3Response.data,
+        result_url: logsResponse.data.logs_url,
+        method: 'vast_api_proper',
+        expires_in: logsResponse.data.expires_in
       });
     } else {
       res.json({
         success: false,
         error: 'No logs URL provided by Vast.ai',
-        raw_response: response.data
+        raw_response: logsResponse.data,
+        method: 'vast_api_proper'
       });
     }
     
   } catch (error) {
-    console.error('🚨 Failed to fetch logs:', error.message);
+    console.error('🚨 Failed to fetch logs via proper Vast.ai API:', error.message);
     if (error.response) {
       console.error('📋 Vast.ai logs API error details:', error.response.data);
     }
-    handleVastAiError(error, res);
+    
+    // Fallback: Try the old method if the new one fails
+    try {
+      console.log('📋 Trying fallback method...');
+      const fallbackResponse = await axios.put(`${VAST_AI_BASE_URL}/instances/request_logs/${instanceId}`, {}, {
+        headers: createVastAiHeaders(),
+        params: { api_key: req.body.apiKey },
+        timeout: 30000
+      });
+      
+      if (fallbackResponse.data && fallbackResponse.data.result_url) {
+        const fallbackLogs = await axios.get(fallbackResponse.data.result_url, {
+          timeout: 30000
+        });
+        
+        res.json({
+          success: true,
+          logs: fallbackLogs.data,
+          result_url: fallbackResponse.data.result_url,
+          method: 'vast_api_fallback'
+        });
+      } else {
+        throw new Error('Fallback method also failed');
+      }
+    } catch (fallbackError) {
+      console.error('🚨 Fallback method also failed:', fallbackError.message);
+      handleVastAiError(error, res);
+    }
   }
 });
+
+// Save instance tracking data
+app.post('/api/track-instance', async (req, res) => {
+  try {
+    console.log('📊 Track instance endpoint called with body:', JSON.stringify(req.body, null, 2));
+    
+    const { trackingData } = req.body;
+    
+    if (!trackingData || !trackingData.instanceId) {
+      console.log('❌ Missing tracking data or instanceId:', { 
+        hasTrackingData: !!trackingData, 
+        instanceId: trackingData?.instanceId 
+      });
+      return res.status(400).json({
+        error: 'Tracking data with instanceId is required'
+      });
+    }
+
+    console.log(`📊 Saving tracking data for instance ${trackingData.instanceId}`);
+    
+    // Generate markdown content
+    const markdown = generateInstanceMarkdown(trackingData);
+    
+    // Create filename with timestamp and instance ID
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const filename = `instance-${trackingData.instanceId}-${timestamp}.md`;
+    const filepath = path.join(__dirname, 'instance-logs', filename);
+    
+    // Ensure directory exists
+    const dir = path.dirname(filepath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    
+    // Write to file
+    fs.writeFileSync(filepath, markdown, 'utf8');
+    
+    console.log(`✅ Instance tracking data saved to: ${filepath}`);
+    
+    res.json({
+      success: true,
+      filename,
+      filepath,
+      message: 'Instance tracking data saved successfully'
+    });
+    
+  } catch (error) {
+    console.error('🚨 Failed to save tracking data:', error.message);
+    res.status(500).json({
+      error: 'Failed to save tracking data',
+      details: error.message
+    });
+  }
+});
+
+// Generate markdown for instance tracking
+function generateInstanceMarkdown(data) {
+  return `# Instance ${data.instanceId}
+
+**Deployment Date:** ${data.timestamp}
+**Status:** ${data.deployment.success ? '✅ Deployed Successfully' : '❌ Deployment Failed'}
+
+## Deployment Configuration
+- **Prover Address:** \`${data.deployment.proverAddress}\`
+- **GPU Type:** ${data.deployment.gpuType}
+- **Deployment Success:** ${data.deployment.success}
+
+## Instance Details
+\`\`\`json
+${JSON.stringify(data.instanceDetails, null, 2)}
+\`\`\`
+
+## Vast.ai Logs
+**Logs Retrieved:** ${data.vastaiLogs?.success ? '✅ Yes' : '❌ No'}
+${data.vastaiLogs?.s3Url ? `**S3 URL:** ${data.vastaiLogs.s3Url}` : ''}
+${data.vastaiLogs?.error ? `**Error:** ${data.vastaiLogs.error}` : ''}
+**Method Used:** ${data.vastaiLogs?.method || 'N/A'}
+
+${data.vastaiLogs?.logs ? `### Raw Logs\n\`\`\`\n${data.vastaiLogs.logs}\n\`\`\`` : ''}
+
+## Deployment Logs
+\`\`\`
+${data.deployment.deploymentLogs.join('\n')}
+\`\`\`
+
+## User Feedback
+${data.userFeedback ? `
+**Worked:** ${data.userFeedback.worked ? '✅ Yes' : '❌ No'}  
+**Notes:** ${data.userFeedback.notes}  
+**Reported At:** ${data.userFeedback.reportedAt}
+` : '_Pending user feedback..._'}
+
+---
+*Generated at: ${new Date().toISOString()}*
+`;
+}
 
 // 404 handler
 app.use((req, res) => {

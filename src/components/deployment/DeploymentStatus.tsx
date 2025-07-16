@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { CheckCircle, AlertCircle, Loader, ExternalLink, Copy } from 'lucide-react'
 import { Card, CardContent, CardTitle, Button } from '../common'
+import { UserFeedback } from './UserFeedback'
 import type { DeploymentProgress, VastAIInstance } from '../../services/vastai-proxy'
 
 interface DeploymentStatusProps {
@@ -12,6 +13,7 @@ interface DeploymentStatusProps {
   onClose?: () => void
   onRefreshLogs?: () => void
   isFetchingLogs?: boolean
+  onFeedbackSubmit?: (instanceId: string, worked: boolean, notes: string) => void
 }
 
 export function DeploymentStatus({ 
@@ -22,7 +24,8 @@ export function DeploymentStatus({
   onRetry, 
   onClose, 
   onRefreshLogs,
-  isFetchingLogs = false
+  isFetchingLogs = false,
+  onFeedbackSubmit
 }: DeploymentStatusProps) {
   const [showLogs, setShowLogs] = useState(false)
   const [copiedInstanceId, setCopiedInstanceId] = useState(false)
@@ -201,30 +204,40 @@ export function DeploymentStatus({
 
           {/* Success Message */}
           {progress?.status === 'completed' && progress.progress === 100 && (
-            <div className="bg-green-50 border border-green-200 p-md">
-              <div className="flex items-center space-x-sm mb-sm">
-                <CheckCircle className="w-5 h-5 text-green-600" />
-                <h4 className="font-viafont text-caption font-medium text-green-900">
-                  Deployment Successful!
-                </h4>
+            <div className="space-y-md">
+              <div className="bg-green-50 border border-green-200 p-md">
+                <div className="flex items-center space-x-sm mb-sm">
+                  <CheckCircle className="w-5 h-5 text-green-600" />
+                  <h4 className="font-viafont text-caption font-medium text-green-900">
+                    Deployment Successful!
+                  </h4>
+                </div>
+                
+                <p className="font-viafont text-caption text-green-800 mb-md">
+                  Your Succinct Prover is now running and connected to the network. 
+                  You can monitor your instance in the Vast.ai dashboard.
+                </p>
+                
+                <div className="flex space-x-sm">
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => window.open('https://console.vast.ai/instances/', '_blank')}
+                    className="border-green-600 text-green-600 hover:bg-green-50"
+                  >
+                    <ExternalLink className="w-4 h-4 mr-2" />
+                    View in Vast.ai
+                  </Button>
+                </div>
               </div>
               
-              <p className="font-viafont text-caption text-green-800 mb-md">
-                Your Succinct Prover is now running and connected to the network. 
-                You can monitor your instance in the Vast.ai dashboard.
-              </p>
-              
-              <div className="flex space-x-sm">
-                <Button 
-                  size="sm" 
-                  variant="outline"
-                  onClick={() => window.open('https://console.vast.ai/instances/', '_blank')}
-                  className="border-green-600 text-green-600 hover:bg-green-50"
-                >
-                  <ExternalLink className="w-4 h-4 mr-2" />
-                  View in Vast.ai
-                </Button>
-              </div>
+              {/* User Feedback Section */}
+              {instance?.id && onFeedbackSubmit && (
+                <UserFeedback 
+                  instanceId={instance.id}
+                  onFeedbackSubmit={(worked, notes) => onFeedbackSubmit(instance.id, worked, notes)}
+                />
+              )}
             </div>
           )}
 

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { WizardLayout, ChecklistItem, type WizardStep } from '../components/wizard'
 import { DeploymentStatus } from '../components/deployment/DeploymentStatus'
 import { deploymentService } from '../services/deployment'
+import { instanceTracker } from '../services/instance-tracker'
 import { useWizardPersistence } from '../hooks/useWizardPersistence'
 import { TUTORIALS, EXTERNAL_LINKS } from '../data/tutorials'
 import type { DeploymentResult } from '../services/deployment'
@@ -151,11 +152,37 @@ export function OneClickSetup() {
       if (result.success && result.instance) {
         setDeploymentInstance(result.instance)
         // Store API key for log fetching before clearing data
+        const storedApiKey = data.vastApiKey
+        const storedProverAddress = data.proverAddress
+        const storedGpuType = data.gpuType
         setApiKeyForLogs(data.vastApiKey)
         // Remove automatic switch to success page - keep DeploymentStatus visible
         // setShowDeploymentSuccess(true)
         // Clear sensitive data after successful deployment
         clearData()
+        
+        // Track instance for analysis
+        setTimeout(async () => {
+          try {
+            console.log('🔍 Starting instance tracking with data:', {
+              instanceId: result.instance.id,
+              hasApiKey: !!storedApiKey,
+              apiKeyLength: storedApiKey?.length,
+              proverAddress: storedProverAddress,
+              gpuType: storedGpuType,
+              instanceData: result.instance
+            })
+            
+            await instanceTracker.trackInstance(result.instance.id, storedApiKey, {
+              proverAddress: storedProverAddress,
+              gpuType: storedGpuType,
+              success: true,
+              deploymentLogs: [...deploymentLogs]
+            })
+          } catch (error) {
+            console.error('Failed to track instance:', error)
+          }
+        }, 2000) // Track after 2 seconds
         
         // Fetch initial logs after successful deployment
         setTimeout(() => {
@@ -256,6 +283,18 @@ export function OneClickSetup() {
     setApiKeyForLogs('') // Clear API key for logs when closing
   }
 
+  const handleFeedbackSubmit = async (instanceId: string, worked: boolean, notes: string) => {
+    try {
+      console.log(`📝 User feedback for ${instanceId}: ${worked ? 'WORKED' : 'FAILED'} - ${notes}`)
+      
+      // Update the instance tracker with user feedback
+      await instanceTracker.updateUserFeedback(instanceId, worked, notes)
+      
+    } catch (error) {
+      console.error('Failed to submit user feedback:', error)
+    }
+  }
+
   // Show deployment status
   if (isDeploying || deploymentProgress) {
     return (
@@ -271,6 +310,7 @@ export function OneClickSetup() {
               onClose={!isDeploying ? handleCloseDeployment : undefined}
               onRefreshLogs={deploymentInstance && apiKeyForLogs ? () => fetchInstanceLogs(deploymentInstance.id) : undefined}
               isFetchingLogs={isFetchingLogs}
+              onFeedbackSubmit={handleFeedbackSubmit}
             />
           </div>
         </div>
