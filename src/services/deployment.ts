@@ -1,5 +1,5 @@
 import { vastaiService } from './vastai-proxy';
-import { useSimulatorStore } from '../store/simulatorStore';
+// import { useSimulatorStore } from '../store/simulatorStore';
 
 export interface DeploymentResult {
   success: boolean;

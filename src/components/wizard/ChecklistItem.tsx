@@ -58,7 +58,7 @@ export function ChecklistItem({
 
           {/* Content */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center justify-between gap-6">
               <div className="flex-1 min-w-0">
                 <h3 className="font-oracle text-base font-medium text-text-primary mb-2">
                   {title}
@@ -81,13 +81,15 @@ export function ChecklistItem({
                 )}
               </div>
 
-              {/* Help Icon */}
+              {/* Help Icon - Center aligned with title */}
               {tutorialIframe && (
+                <div className="flex items-start pt-1">
                 <HelpIcon
                   onClick={handleTutorialOpen}
                   aria-label={`Show tutorial for ${title}`}
                   className="flex-shrink-0"
                 />
+                </div>
               )}
             </div>
           </div>

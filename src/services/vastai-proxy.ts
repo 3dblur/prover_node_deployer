@@ -316,7 +316,7 @@ class VastAIProxyService {
     }
   }
 
-  async executeCommand(apiKey: string, instanceId: string, command: string): Promise<string> {
+  async executeCommand(_apiKey: string, instanceId: string, command: string): Promise<string> {
     try {
       // Note: Command execution via API is limited
       // For production, this would typically use SSH connection

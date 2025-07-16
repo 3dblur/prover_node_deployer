@@ -68,7 +68,7 @@ export function TutorialModal({
           </div>
 
           {/* Iframe Content */}
-          <div className="p-md overflow-auto max-h-[calc(95vh-80px)] md:max-h-[calc(90vh-80px)]">
+          <div className="p-8 overflow-auto max-h-[calc(95vh-80px)] md:max-h-[calc(90vh-80px)]">
             <div 
               className="w-full"
               style={{ 
@@ -76,7 +76,7 @@ export function TutorialModal({
                 boxSizing: 'content-box', 
                 maxHeight: '80vh', 
                 aspectRatio: '1.7520278099652375',
-                padding: '20px 0 20px 0'
+                padding: '0'
               }}
               dangerouslySetInnerHTML={{ __html: iframeHtml }}
             />

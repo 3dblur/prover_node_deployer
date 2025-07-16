@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle, Cloud } from 'lucide-react'
 import { WizardLayout } from '../components/wizard/WizardLayout'
 import { StepSuccinctSetup, type SuccinctSetupData } from '../components/wizard/StepSuccinctSetup'
 import { StepVastaiSetup, type VastaiSetupData } from '../components/wizard/StepVastaiSetup'
-import { ChecklistItem } from '../components/wizard/ChecklistItem'
+import { ChecklistItem, ConfirmationScreen } from '../components/wizard'
 import { TerminalWindow } from '../components/terminal'
 import { getCommandsForStep } from '../data/commands'
 
@@ -62,7 +62,8 @@ export function CloudSetupPage() {
     return saved ? JSON.parse(saved) : initialState
   })
   
-  const [showTerminal, setShowTerminal] = useState(false)
+  const [showTerminal, setShowTerminal] = useState<string | false>(false)
+  const [showConfirmation, setShowConfirmation] = useState(false)
   const [errors] = useState<Record<string, string>>({})
 
   // Save state to localStorage
@@ -107,12 +108,11 @@ export function CloudSetupPage() {
       case 0:
         return Object.values(state.requirementsCompleted).every(Boolean)
       case 1:
-        return Object.values(state.succinctData.completedChecklist).every(Boolean) &&
-               state.succinctData.proverAddress.length > 0 &&
-               state.succinctData.privateKey.length > 0
+        // For cloud mode, only require checklist completion (no input fields)
+        return Object.values(state.succinctData.completedChecklist).every(Boolean)
       case 2:
-        return Object.values(state.vastaiData.completedChecklist).every(Boolean) &&
-               state.vastaiData.apiKey.length > 0
+        // For cloud mode, only require checklist completion (no input fields)
+        return Object.values(state.vastaiData.completedChecklist).every(Boolean)
       case 3:
         return Object.values(state.deploymentCompleted).every(Boolean)
       default:
@@ -124,10 +124,19 @@ export function CloudSetupPage() {
     if (step < wizardSteps.length - 1) {
       setState(prev => ({ ...prev, currentStep: step + 1 }))
     } else {
-      // Final completion
+      // Final completion - show confirmation screen
       clearStoredData()
-      navigate('/?success=cloud-setup')
+      setShowConfirmation(true)
     }
+  }
+
+  const handleStartOver = () => {
+    setShowConfirmation(false)
+    setState(initialState)
+  }
+
+  const handleGoToDashboard = () => {
+      navigate('/?success=cloud-setup')
   }
 
   const updateRequirements = (updates: Partial<CloudSetupState['requirementsCompleted']>) => {
@@ -159,6 +168,17 @@ export function CloudSetupPage() {
   }
 
   const canContinueFromStep = (step: number) => validateStep(step)
+
+  // Show confirmation screen after completion
+  if (showConfirmation) {
+    return (
+      <ConfirmationScreen
+        type="cloud"
+        onStartOver={handleStartOver}
+        onContinue={handleGoToDashboard}
+      />
+    )
+  }
 
   return (
     <>
@@ -228,20 +248,43 @@ export function CloudSetupPage() {
                 </div>
               </div>
 
-              {/* Optional Terminal for Prerequisites */}
+              {/* Continue Button - Moved above CLI */}
+              <div className="flex justify-end mb-8">
+                <button
+                  onClick={() => handleStepComplete(0)}
+                  disabled={!canContinueFromStep(0)}
+                  className="inline-flex items-center justify-center h-10 px-6 py-2 rounded-none bg-succinct-pink text-white text-sm font-medium font-viafont transition-all duration-200 hover:bg-opacity-80 disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <span>Continue to Succinct Setup</span>
+                  <ArrowLeft className="w-4 h-4 ml-2 rotate-180" />
+                </button>
+              </div>
+
+              {/* Optional Terminal for Prerequisites - Hidden on mobile */}
+              <div className="hidden md:block">
               {!showTerminal && (
-                <div className="mb-8">
+                  <div className="mb-8 p-6 border border-border-default bg-bg-subtle rounded-none">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-oracle text-base font-medium text-text-primary mb-2">
+                          Prerequisites Verification (Optional)
+                        </h4>
+                        <p className="font-viafont text-sm text-text-secondary">
+                          Verify prerequisites for cloud deployment
+                        </p>
+                      </div>
                   <button
-                    onClick={() => setShowTerminal(true)}
-                    className="inline-flex items-center justify-center h-10 px-4 py-2 rounded-none border border-border-default bg-bg-default text-text-primary text-sm font-medium font-viafont transition-colors duration-200 hover:bg-bg-subtle"
+                        onClick={() => setShowTerminal('requirements')}
+                        className="inline-flex items-center justify-center h-10 px-6 py-2 rounded-none border border-border-default bg-bg-default text-text-primary text-sm font-medium font-viafont transition-colors duration-200 hover:bg-succinct-pink hover:text-white ml-6"
                   >
                     <Cloud className="w-4 h-4 mr-2" />
-                    Run Prerequisites Verification
+                        Run Commands
                   </button>
+                    </div>
                 </div>
               )}
 
-              {showTerminal && (
+                {showTerminal === 'requirements' && (
                 <div className="mb-8 border border-border-default overflow-hidden">
                   <TerminalWindow
                     stepId="cloud-requirements-check"
@@ -253,17 +296,6 @@ export function CloudSetupPage() {
                   />
                 </div>
               )}
-
-              {/* Continue Button */}
-              <div className="flex justify-end">
-                <button
-                  onClick={() => handleStepComplete(0)}
-                  disabled={!canContinueFromStep(0)}
-                  className="inline-flex items-center justify-center h-10 px-6 py-2 rounded-none bg-succinct-pink text-white text-sm font-medium font-viafont transition-all duration-200 hover:bg-opacity-80 disabled:pointer-events-none disabled:opacity-50"
-                >
-                  <span>Continue to Succinct Setup</span>
-                  <ArrowLeft className="w-4 h-4 ml-2 rotate-180" />
-                </button>
               </div>
             </div>
           </div>
@@ -301,34 +333,208 @@ export function CloudSetupPage() {
                 Cloud Instance & Deployment
               </h3>
               <p className="font-viafont text-sm text-text-secondary mb-10">
-                Select a GPU instance, connect via SSH, and deploy your Succinct prover to the cloud.
+                Select a GPU instance, connect via SSH, and deploy your Succinct prover to the cloud. Each step includes commands you can copy and run.
               </p>
 
-              {/* Deployment Checklist */}
-              <div className="space-y-4 mb-8">
-                <ChecklistItem
-                  title="Browse and select GPU instance"
-                  description="Choose optimal RTX 4090/A100 instance on Vast.ai marketplace"
-                  isCompleted={state.deploymentCompleted.instanceSelection}
-                  onToggle={() => updateDeployment({ instanceSelection: !state.deploymentCompleted.instanceSelection })}
-                />
+              {/* Enhanced Deployment Checklist with Integrated Commands */}
+              <div className="space-y-6 mb-8">
+                {/* Step 1: Browse and Select Instance */}
+                <div className="border border-border-default bg-bg-default p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-start space-x-3 flex-1">
+                      <button
+                        onClick={() => updateDeployment({ instanceSelection: !state.deploymentCompleted.instanceSelection })}
+                        className="mt-1"
+                      >
+                        <div className={`w-5 h-5 border-2 rounded-sm flex items-center justify-center transition-colors duration-200 ${
+                          state.deploymentCompleted.instanceSelection 
+                            ? 'border-status-success bg-status-success' 
+                            : 'border-border-default bg-bg-default hover:border-text-secondary'
+                        }`}>
+                          {state.deploymentCompleted.instanceSelection && (
+                            <CheckCircle className="w-3 h-3 text-white" />
+                          )}
+                        </div>
+                      </button>
+                      <div className="flex-1">
+                        <h4 className="font-viafont text-base font-medium text-text-primary mb-1">
+                          Browse and select GPU instance
+                        </h4>
+                        <p className="font-viafont text-sm text-text-secondary mb-3">
+                          Choose optimal RTX 4090/A100 instance on Vast.ai marketplace
+                        </p>
+                        <div className="flex items-center space-x-3">
+                          <a
+                            href="https://cloud.vast.ai"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center text-xs px-3 py-1 bg-succinct-pink text-white rounded-none hover:bg-opacity-80 transition-colors duration-200"
+                          >
+                            → Visit Vast.ai
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-                <ChecklistItem
-                  title="Connect via SSH"
-                  description="Establish secure connection to your cloud instance"
-                  isCompleted={state.deploymentCompleted.sshConnection}
-                  onToggle={() => updateDeployment({ sshConnection: !state.deploymentCompleted.sshConnection })}
-                />
+                {/* Step 2: Connect via SSH */}
+                <div className="border border-border-default bg-bg-default p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-start space-x-3 flex-1">
+                      <button
+                        onClick={() => updateDeployment({ sshConnection: !state.deploymentCompleted.sshConnection })}
+                        className="mt-1"
+                      >
+                        <div className={`w-5 h-5 border-2 rounded-sm flex items-center justify-center transition-colors duration-200 ${
+                          state.deploymentCompleted.sshConnection 
+                            ? 'border-status-success bg-status-success' 
+                            : 'border-border-default bg-bg-default hover:border-text-secondary'
+                        }`}>
+                          {state.deploymentCompleted.sshConnection && (
+                            <CheckCircle className="w-3 h-3 text-white" />
+                          )}
+                        </div>
+                      </button>
+                      <div className="flex-1">
+                        <h4 className="font-viafont text-base font-medium text-text-primary mb-1">
+                          Connect via SSH
+                        </h4>
+                        <p className="font-viafont text-sm text-text-secondary mb-3">
+                          Establish secure connection to your cloud instance
+                        </p>
+                                                 <div className="flex items-center space-x-3">
+                           <button
+                             onClick={async (event) => {
+                               await navigator.clipboard.writeText('ssh ubuntu@<your-instance-ip>')
+                               const button = event.currentTarget
+                               const originalText = button.textContent
+                               button.textContent = 'Copied!'
+                               setTimeout(() => {
+                                 button.textContent = originalText
+                               }, 1000)
+                             }}
+                             className="inline-flex items-center text-xs px-3 py-1 bg-succinct-pink text-white rounded-none hover:bg-opacity-80 transition-all duration-200 active:scale-95"
+                           >
+                             Copy Command
+                           </button>
+                          <button
+                            onClick={() => setShowTerminal(prev => prev === 'ssh' ? false : 'ssh')}
+                            className="inline-flex items-center text-xs px-3 py-1 border border-border-default text-text-primary rounded-none hover:bg-bg-subtle transition-colors duration-200"
+                          >
+                            {showTerminal === 'ssh' ? 'Hide Commands' : 'See Commands'}
+                          </button>
+                        </div>
+                        {showTerminal === 'ssh' && (
+                          <div className="mt-4 p-4 bg-black text-green-400 font-mono text-sm rounded-none">
+                            <div className="space-y-2">
+                              <div>$ ssh ubuntu@&lt;your-instance-ip&gt;</div>
+                              <div>$ # Replace &lt;your-instance-ip&gt; with actual IP from Vast.ai</div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-                <ChecklistItem
-                  title="Deploy and start prover"
-                  description="Install dependencies and start your Succinct prover service"
-                  isCompleted={state.deploymentCompleted.proverDeployment}
-                  onToggle={() => updateDeployment({ proverDeployment: !state.deploymentCompleted.proverDeployment })}
-                />
+                {/* Step 3: Deploy and Start Prover */}
+                <div className="border border-border-default bg-bg-default p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-start space-x-3 flex-1">
+                      <button
+                        onClick={() => updateDeployment({ proverDeployment: !state.deploymentCompleted.proverDeployment })}
+                        className="mt-1"
+                      >
+                        <div className={`w-5 h-5 border-2 rounded-sm flex items-center justify-center transition-colors duration-200 ${
+                          state.deploymentCompleted.proverDeployment 
+                            ? 'border-status-success bg-status-success' 
+                            : 'border-border-default bg-bg-default hover:border-text-secondary'
+                        }`}>
+                          {state.deploymentCompleted.proverDeployment && (
+                            <CheckCircle className="w-3 h-3 text-white" />
+                          )}
+                        </div>
+                      </button>
+                      <div className="flex-1">
+                        <h4 className="font-viafont text-base font-medium text-text-primary mb-1">
+                          Deploy and start prover
+                        </h4>
+                        <p className="font-viafont text-sm text-text-secondary mb-3">
+                          Install dependencies and start your Succinct prover service
+                        </p>
+                                                 <div className="flex items-center space-x-3">
+                           <button
+                             onClick={async (event) => {
+                               await navigator.clipboard.writeText('curl -L https://github.com/succinctlabs/sp1-beta/releases/latest/download/sp1-beta-linux-amd64.tar.gz -o sp1-beta.tar.gz && tar -xzf sp1-beta.tar.gz && chmod +x sp1-beta && ./sp1-beta init && ./sp1-beta start')
+                               const button = event.currentTarget
+                               const originalText = button.textContent
+                               button.textContent = 'Copied!'
+                               setTimeout(() => {
+                                 button.textContent = originalText
+                               }, 1000)
+                             }}
+                             className="inline-flex items-center text-xs px-3 py-1 bg-succinct-pink text-white rounded-none hover:bg-opacity-80 transition-all duration-200 active:scale-95"
+                           >
+                             Copy Command
+                           </button>
+                          <button
+                            onClick={() => setShowTerminal(prev => prev === 'deploy' ? false : 'deploy')}
+                            className="inline-flex items-center text-xs px-3 py-1 border border-border-default text-text-primary rounded-none hover:bg-bg-subtle transition-colors duration-200"
+                          >
+                            {showTerminal === 'deploy' ? 'Hide Commands' : 'See Commands'}
+                          </button>
+                        </div>
+                        {showTerminal === 'deploy' && (
+                          <div className="mt-4 p-4 bg-black text-green-400 font-mono text-sm rounded-none">
+                            <div className="space-y-2">
+                              <div>$ curl -L https://github.com/succinctlabs/sp1-beta/releases/latest/download/sp1-beta-linux-amd64.tar.gz -o sp1-beta.tar.gz</div>
+                              <div>$ tar -xzf sp1-beta.tar.gz && chmod +x sp1-beta</div>
+                              <div>$ ./sp1-beta init</div>
+                              <div>$ ./sp1-beta start</div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              {/* Cloud Deployment Terminal */}
+              {/* Complete Button - Moved above CLI */}
+              <div className="flex justify-end mb-8">
+                <button
+                  onClick={() => handleStepComplete(3)}
+                  disabled={!canContinueFromStep(3)}
+                  className="inline-flex items-center justify-center h-10 px-6 py-2 rounded-none bg-succinct-pink text-white text-sm font-medium font-viafont transition-all duration-200 hover:bg-opacity-80 disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  <span>Complete Cloud Setup</span>
+                </button>
+              </div>
+
+              {/* Cloud Deployment Terminal - Hidden on mobile */}
+              <div className="hidden md:block">
+                <div className="mb-8 p-6 border border-border-default bg-bg-subtle rounded-none">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="font-oracle text-base font-medium text-text-primary mb-2">
+                        Full Deployment Commands (Optional)
+                      </h4>
+                      <p className="font-viafont text-sm text-text-secondary">
+                        Complete command reference for cloud prover deployment
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setShowTerminal(prev => prev === 'full' ? false : 'full')}
+                      className="inline-flex items-center justify-center h-10 px-6 py-2 rounded-none border border-border-default bg-bg-default text-text-primary text-sm font-medium font-viafont transition-colors duration-200 hover:bg-succinct-pink hover:text-white ml-6"
+                    >
+                      <Cloud className="w-4 h-4 mr-2" />
+                      Show All Commands
+                    </button>
+                  </div>
+                </div>
+                {showTerminal === 'full' && (
               <div className="mb-8 border border-border-default overflow-hidden">
                 <TerminalWindow
                   stepId="cloud-setup-prover"
@@ -338,6 +544,8 @@ export function CloudSetupPage() {
                   autoExecute={false}
                   onComplete={() => {/* Optional completion handler */}}
                 />
+                  </div>
+                )}
               </div>
 
               {/* Instance Configuration Summary */}
@@ -347,15 +555,6 @@ export function CloudSetupPage() {
                 </h4>
                 <div className="space-y-2 font-viafont text-sm">
                   <div className="flex justify-between">
-                    <span className="text-text-secondary">Prover Address:</span>
-                    <span className="text-text-primary font-mono">
-                      {state.succinctData.proverAddress ? 
-                        `${state.succinctData.proverAddress.slice(0, 10)}...${state.succinctData.proverAddress.slice(-8)}` :
-                        'Not set'
-                      }
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
                     <span className="text-text-secondary">Network:</span>
                     <span className="text-text-primary">Sepolia Testnet</span>
                   </div>
@@ -364,24 +563,10 @@ export function CloudSetupPage() {
                     <span className="text-text-primary">Cloud Instance (Vast.ai)</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-text-secondary">API Key:</span>
-                    <span className="text-text-primary">
-                      {state.vastaiData.apiKey ? '••••••••' : 'Not set'}
-                    </span>
+                    <span className="text-text-secondary">Provider:</span>
+                    <span className="text-text-primary">Vast.ai GPU Cloud</span>
                   </div>
                 </div>
-              </div>
-
-              {/* Complete Button */}
-              <div className="flex justify-end">
-                <button
-                  onClick={() => handleStepComplete(3)}
-                  disabled={!canContinueFromStep(3)}
-                  className="inline-flex items-center justify-center h-10 px-6 py-2 rounded-none bg-succinct-pink text-white text-sm font-medium font-viafont transition-all duration-200 hover:bg-opacity-80 disabled:pointer-events-none disabled:opacity-50"
-                >
-                  <CheckCircle className="w-4 h-4 mr-2" />
-                  <span>Complete Cloud Setup</span>
-                </button>
               </div>
             </div>
           </div>

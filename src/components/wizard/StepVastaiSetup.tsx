@@ -122,7 +122,8 @@ export function StepVastaiSetup({
           />
         </div>
 
-        {/* API Key Input */}
+        {/* API Key Input - Only show for one-click mode */}
+        {mode !== 'cloud' && (
         <div className="max-w-md mb-8">
           <label className="block font-viafont text-sm font-medium text-text-primary mb-2">
             Vast.ai API Key
@@ -150,6 +151,7 @@ export function StepVastaiSetup({
             <p className="font-viafont text-xs text-status-danger mt-1">{errors.apiKey}</p>
           )}
         </div>
+        )}
 
         {/* Continue Button */}
         <div className="flex justify-end">

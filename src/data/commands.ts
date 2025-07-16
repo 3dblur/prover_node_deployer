@@ -156,6 +156,7 @@ const localSetupRunProverCommands: Command[] = [
       '  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current',
       '                                 Dload  Upload   Total   Spent    Left  Speed',
       '100  342M  100  342M    0     0  15.2M      0  0:00:22  0:00:22 --:--:-- 18.1M',
+      '',
       '✅ Prover binary downloaded successfully'
     ],
     timing: 4000
@@ -165,8 +166,10 @@ const localSetupRunProverCommands: Command[] = [
     command: 'tar -xzf sp1-beta.tar.gz && chmod +x sp1-beta',
     description: 'Extract and make prover executable',
     output: [
+      '',
       '✅ Prover extracted to ./sp1-beta',
-      '✅ Execute permissions set'
+      '✅ Execute permissions set',
+      ''
     ],
     timing: 1500
   },
@@ -178,6 +181,7 @@ const localSetupRunProverCommands: Command[] = [
       '🔧 Initializing Succinct Prover...',
       '📁 Creating config directory: ~/.sp1',
       '📄 Generated default configuration file',
+      '',
       '✅ Prover initialized successfully'
     ],
     timing: 2000
@@ -188,10 +192,12 @@ const localSetupRunProverCommands: Command[] = [
     description: 'Configure prover with staked address and keys',
     output: [
       '📝 Writing configuration...',
+      '',
       '✅ Prover configured with:',
       '   🏠 Prover Address: 0xef567890abcdef1234567890abcdef1234567890',
       '   🌐 RPC URL: https://sepolia.succinct.xyz',
-      '   🔐 Private key: [HIDDEN]'
+      '   🔐 Private key: [HIDDEN]',
+      ''
     ],
     timing: 1000
   },
@@ -201,26 +207,14 @@ const localSetupRunProverCommands: Command[] = [
     description: 'Test connection to Succinct network',
     output: [
       '🌐 Testing connection to Succinct network...',
+      '',
       '✅ RPC connection: OK',
       '✅ Prover registration: VERIFIED',
       '✅ Stake status: ACTIVE (1000 testPROVE)',
+      '',
       '🎯 Ready to receive proof requests!'
     ],
     timing: 2500
-  },
-  {
-    id: 'calibrate-hardware',
-    command: './sp1-beta calibrate',
-    description: 'Calibrate hardware for optimal performance',
-    output: [
-      '🔧 Calibrating hardware performance...',
-      '🎮 GPU: NVIDIA RTX 4090 - Detected',
-      '⚡ Memory: 24GB VRAM - Optimal',
-      '🧮 CUDA Cores: 16384 - Excellent',
-      '📊 Benchmark Score: 9.2/10',
-      '✅ Hardware calibration complete'
-    ],
-    timing: 3000
   },
   {
     id: 'start-prover',
@@ -229,37 +223,17 @@ const localSetupRunProverCommands: Command[] = [
     output: [
       '🚀 Starting Succinct Prover...',
       '📡 Connecting to network...',
+      '',
       '✅ Connected to Succinct Sepolia Testnet',
       '🎯 Listening for proof requests...',
       '📊 Status: ONLINE',
       '💰 Stake: 1000 testPROVE (Active)',
+      '',
       '🏃‍♂️ Prover is now running and ready!',
       '',
       '📝 Logs will continue below. Press Ctrl+C to stop.'
     ],
     timing: 2000
-  },
-  {
-    id: 'monitor-status',
-    command: 'watch -n 5 "./sp1-beta status"',
-    description: 'Monitor prover status and performance',
-    output: [
-      'Every 5.0s: ./sp1-beta status',
-      '',
-      '===== SUCCINCT PROVER STATUS =====',
-      '🟢 Status: ONLINE & ACTIVE',
-      '📡 Network: Sepolia Testnet',
-      '🎯 Prover Address: 0xef567890abcdef1234567890abcdef1234567890',
-      '💰 Staked: 1000 testPROVE',
-      '📊 Proofs Completed: 0',
-      '⏱️  Uptime: 00:05:23',
-      '🔥 Success Rate: N/A (No proofs yet)',
-      '🎮 GPU Utilization: 12%',
-      '💾 Memory Usage: 2.1GB / 24GB',
-      '',
-      '💡 Waiting for proof requests...'
-    ],
-    timing: 1000
   }
 ]
 
@@ -491,7 +465,8 @@ const cloudSetupProverCommands: Command[] = [
       'Welcome to Ubuntu 22.04.3 LTS (GNU/Linux 5.15.0-78-generic x86_64)',
       '',
       '🎉 Successfully connected to your cloud instance!',
-      '📋 You are now logged in as: ubuntu'
+      '📋 You are now logged in as: ubuntu',
+      ''
     ],
     timing: 2000
   },
@@ -505,6 +480,7 @@ const cloudSetupProverCommands: Command[] = [
       'Building dependency tree... Done',
       'Reading state information... Done',
       'All packages are up to date.',
+      '',
       '✅ System updated successfully'
     ],
     timing: 3000
@@ -517,8 +493,10 @@ const cloudSetupProverCommands: Command[] = [
       'Reading package lists... Done',
       'Building dependency tree... Done',
       'Setting up nvidia-driver-535... Done',
+      '',
       '✅ NVIDIA drivers installed successfully',
-      '⚠️  A reboot is required to activate the drivers'
+      '⚠️  A reboot is required to activate the drivers',
+      ''
     ],
     timing: 4000
   },
@@ -528,8 +506,12 @@ const cloudSetupProverCommands: Command[] = [
     description: 'Install Foundry toolkit',
     output: [
       'Installing Foundry...',
+      'Detected your preferred shell is bash and added Foundry to PATH.',
+      'foundryup: installing foundry (version nightly)',
+      '',
       '✅ Foundry installed successfully',
-      '✅ cast, forge, anvil, and chisel are now available'
+      '✅ cast, forge, anvil, and chisel are now available',
+      ''
     ],
     timing: 3000
   },
@@ -541,6 +523,7 @@ const cloudSetupProverCommands: Command[] = [
       '  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current',
       '                                 Dload  Upload   Total   Spent    Left  Speed',
       '100  342M  100  342M    0     0  25.3M      0  0:00:13  0:00:13 --:--:-- 28.2M',
+      '',
       '✅ Prover binary downloaded successfully'
     ],
     timing: 3000
@@ -552,8 +535,10 @@ const cloudSetupProverCommands: Command[] = [
     output: [
       '✅ Prover extracted to ./sp1-beta',
       '✅ Execute permissions set',
+      '',
       '🔧 Initializing Succinct Prover...',
       '📁 Creating config directory: ~/.sp1',
+      '',
       '✅ Prover initialized successfully'
     ],
     timing: 2000
@@ -564,9 +549,11 @@ const cloudSetupProverCommands: Command[] = [
     description: 'Configure prover with your staked address',
     output: [
       '📝 Writing configuration...',
+      '',
       '✅ Prover configured with:',
       '   🏠 Prover Address: 0xef567890abcdef1234567890abcdef1234567890',
       '   🌐 RPC URL: https://sepolia.succinct.xyz',
+      '',
       '💡 Use the same wallet address you used for staking'
     ],
     timing: 1000
@@ -578,6 +565,7 @@ const cloudSetupProverCommands: Command[] = [
     output: [
       '🚀 Starting Succinct Prover...',
       '📡 Connecting to network...',
+      '',
       '✅ Connected to Succinct Sepolia Testnet',
       '🎯 Listening for proof requests...',
       '📊 Status: ONLINE',

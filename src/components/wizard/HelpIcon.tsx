@@ -16,12 +16,12 @@ export function HelpIcon({
     <button
       onClick={onClick}
       className={cn(
-        'inline-flex items-center justify-center w-7 h-7 bg-white border border-light-gray hover:border-primary-pink transition-colors duration-hover group',
+        'inline-flex items-center justify-center w-8 h-8 bg-white border-2 border-succinct-pink hover:bg-succinct-pink transition-all duration-200 group rounded-none self-center',
         className
       )}
       aria-label={ariaLabel}
     >
-      <span className="font-inter text-caption font-medium text-dark-gray group-hover:text-primary-pink transition-colors duration-hover">
+      <span className="font-inter text-base font-semibold text-succinct-pink group-hover:text-white transition-colors duration-200">
         ?
       </span>
     </button>

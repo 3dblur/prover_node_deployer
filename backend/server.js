@@ -971,11 +971,11 @@ app.post('/api/vast/create', async (req, res) => {
       if (!offerId) {
         return res.status(400).json({
           error: 'offerId is required when retry is disabled'
-        });
-      }
-      
+      });
+    }
+
       console.log(`🐳 Starting single Docker container deployment with offer ID: ${offerId}...`);
-      const deploymentResult = await deployDockerContainer(apiKey, offerId, proverAddress, privateKey, gpuType);
+    const deploymentResult = await deployDockerContainer(apiKey, offerId, proverAddress, privateKey, gpuType);
       res.json(deploymentResult);
       return;
     }
@@ -1036,7 +1036,7 @@ app.post('/api/vast/create', async (req, res) => {
     } else if (error.message.includes('No working instance found')) {
       res.status(503).json(errorResponse);
     } else {
-      handleVastAiError(error, res);
+    handleVastAiError(error, res);
     }
   }
 });

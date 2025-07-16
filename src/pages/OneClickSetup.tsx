@@ -35,7 +35,7 @@ export function OneClickSetup() {
   const [deploymentInstance, setDeploymentInstance] = useState<VastAIInstance | undefined>()
   const [deploymentLogs, setDeploymentLogs] = useState<string[]>([])
   const [deploymentResult, setDeploymentResult] = useState<DeploymentResult | undefined>()
-  const [showDeploymentSuccess, setShowDeploymentSuccess] = useState(false)
+  const [showDeploymentSuccess] = useState(false)
   const [isFetchingLogs, setIsFetchingLogs] = useState(false)
   const [apiKeyForLogs, setApiKeyForLogs] = useState<string>('')
 

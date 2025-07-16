@@ -132,6 +132,7 @@ export function StepSuccinctSetup({
         </div>
 
         {/* Input Fields */}
+        {mode === 'one-click' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           <div>
             <label className="block font-viafont text-sm font-medium text-text-primary mb-2">
@@ -180,6 +181,7 @@ export function StepSuccinctSetup({
             )}
           </div>
         </div>
+        )}
 
         {/* Continue Button */}
         <div className="flex justify-end">

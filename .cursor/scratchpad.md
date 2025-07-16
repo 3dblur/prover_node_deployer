@@ -1,5 +1,59 @@
 # ProverSim - Succinct Prover Setup Simulator
 
+## ✅ COMPLETED: CLI & UI ENHANCEMENTS (Latest Update)
+
+**Status**: **COMPLETED** - All CLI and UI issues resolved with confirmation screens
+
+**Completed Fixes**:
+
+### 🖱️ **Fixed Copy Button Behavior**
+- ✅ **Issue**: Copy buttons opening weird popups everywhere  
+- ✅ **Solution**: Added proper event prevention (`preventDefault`, `stopPropagation`)
+- ✅ **Enhancement**: Added responsive state management with 2-second "Copied!" feedback
+- ✅ **UX**: Added `active:scale-95` tactile click effects on all buttons
+
+### 🚀 **Auto-Execution Implementation**  
+- ✅ **Issue**: No automatic command execution when CLI opens
+- ✅ **Solution**: Changed `autoExecute` default to `true` in TerminalWindow
+- ✅ **Feature**: Commands now run automatically on CLI mount
+- ✅ **Enhancement**: Added execution state management and debug logging
+
+### 📐 **Improved Spacing & Layout**
+- ✅ **Header**: Increased padding from `px-md py-sm` to `px-8 py-6`
+- ✅ **Icons**: Enlarged from `w-5 h-5` to `w-6 h-6` for better visibility  
+- ✅ **Typography**: Enhanced from `text-heading-sub` to `text-xl font-medium`
+- ✅ **Commands**: Added `gap-6` between elements and `p-6` container padding
+- ✅ **Code blocks**: Improved from `px-4 py-4` to `px-6 py-4` with better line height
+
+### 🎉 **Confirmation Screens (Following Succinct Design System)**
+- ✅ **Created**: `ConfirmationScreen.tsx` component with brand-consistent styling
+- ✅ **Local**: Added confirmation for local prover setup completion
+- ✅ **Cloud**: Added confirmation for cloud prover setup completion  
+- ✅ **Design**: Uses `succinct-pink`, proper typography (`font-oracle`, `font-viafont`)
+- ✅ **Features**: Success indicators, next steps guide, action buttons
+- ✅ **UX**: "Setup Another Prover" and "Go to Dashboard" options
+
+### 🎨 **Enhanced Button Interactions**
+- ✅ **Transitions**: Added `transition-all duration-200` to all interactive elements
+- ✅ **Hover States**: Proper `hover:bg-gray-100` and `hover:opacity-80` effects
+- ✅ **Click Feedback**: `active:scale-95` on all buttons for tactile response
+- ✅ **Disabled States**: Proper styling for executing/copied button states
+
+### 🔧 **Technical Implementation**
+- ✅ **TypeScript**: All changes compile with 0 errors (`npx tsc --noEmit`)
+- ✅ **State Management**: Added `copiedStates` and `showConfirmation` tracking
+- ✅ **Event Handling**: Proper async/await clipboard operations with error handling
+- ✅ **Component Structure**: Clean separation of concerns and reusable components
+
+**Files Modified**:
+- `src/components/terminal/TerminalWindow.tsx` - Copy button fixes, auto-execution, spacing
+- `src/components/wizard/ConfirmationScreen.tsx` - New confirmation screen component  
+- `src/components/wizard/index.ts` - Added ConfirmationScreen export
+- `src/pages/LocalSetupPage.tsx` - Integrated confirmation screen flow
+- `src/pages/CloudSetupPage.tsx` - Integrated confirmation screen flow
+
+---
+
 ## 🚀 URGENT: IMPLEMENT AUTOMATIC RETRY DEPLOYMENT SYSTEM
 
 **Status**: **EXECUTOR MODE** - Implementing Automatic Retry with Log Monitoring
@@ -1055,3 +1109,184 @@ The new design follows the **Guided Wizard (Variation B)** approach with signifi
 - **Mobile**: Responsive design with touch-friendly 44px+ touch targets
 
 **Ready for Production**: All simulator flows now provide a premium, consistent user experience with proper spacing, functional help systems, and mobile responsiveness. The unified component architecture ensures maintainability and design consistency across all setup methods.
+
+---
+
+### 🔧 **NEW TASK: SIMULATOR UI/UX REFINEMENTS**
+
+**Status**: **EXECUTOR MODE** - Implementing specific simulator UI improvements
+
+**Objective**: Apply user-requested refinements to local and cloud simulator flows to improve clarity and usability
+
+#### **Task Breakdown**:
+
+**For Local Prover Simulator**:
+1. **Add inline requirements text** - Add requirements in fine line text in the same line as the check field containers so users don't get confused about what they need
+2. **Consolidate checkmarks** - Have only one checkmark in local requirements and prerequisites  
+3. **Remove input fields in step 2** - Remove the input fields in step 2 (Succinct Setup)
+4. **Enhance step 3 commands** - In step 3, give copy command button in same box as checklist and a "see command" button to drop down and see command
+
+**For Both Local and Cloud Simulators**:
+5. **Fix CLI simulator commands** - Fix the command running CLI simulator 
+6. **Improve spacing** - Fix spacing between commands and code and everything there for each
+
+**Success Criteria**:
+- ✅ Local simulator has inline requirement descriptions for clarity
+- ✅ Local simulator step 1 has single consolidated checklist
+- ✅ Local simulator step 2 has no input fields (uses step consistency)
+- ✅ Local simulator step 3 has integrated copy/view commands functionality
+- ✅ Both simulators have proper CLI command execution
+- ✅ Both simulators have improved spacing between commands and code blocks
+- ✅ All changes maintain mobile responsiveness and design consistency
+
+#### **TASK COMPLETED: SIMULATOR UI/UX REFINEMENTS**
+
+**Status**: ✅ **ALL IMPROVEMENTS IMPLEMENTED SUCCESSFULLY**
+
+**Completed Deliverables**:
+
+1. **✅ Local Simulator Enhancements**:
+   - **Inline Requirements**: Added detailed requirement descriptions directly in checklist ("Hardware: 8+ cores, 32GB+ RAM, NVIDIA GPU with 24GB+ VRAM...")
+   - **Single Consolidated Checklist**: Merged all local requirements into one comprehensive checklist item
+   - **Removed Input Fields in Step 2**: Modified StepSuccinctSetup to hide input fields when `mode === 'local'`
+   - **Integrated Commands in Step 3**: Created custom checklist with copy command buttons and "See Commands" dropdowns within each checklist item
+
+2. **✅ CLI Simulator Improvements**:
+   - **Enhanced TerminalWindow Spacing**: Increased padding from `px-md py-sm` to `px-6 py-6` for better breathing room
+   - **Improved Command Display**: Updated code blocks with better spacing (`px-4 py-3`) and leading (`leading-relaxed`)
+   - **Better Visual Hierarchy**: Increased font sizes and spacing between command elements
+   - **Enhanced Command Output**: Added proper spacing and line breaks in command outputs for both local and cloud flows
+
+3. **✅ Technical Implementation**:
+   - **State Management**: Updated showTerminal state type to `string | false` to handle multiple terminal views
+   - **Component Conditional Rendering**: Modified StepSuccinctSetup to conditionally hide input fields in local mode
+   - **Custom Checklist**: Built integrated command copy/view functionality within checklist items
+   - **Improved Commands Data**: Enhanced command outputs with better spacing and realistic CLI feedback
+
+**User Experience Improvements**:
+- **Clearer Requirements**: Users now see all requirements inline without confusion about what they need
+- **Simplified Local Flow**: No input fields in step 2 reduces confusion and maintains consistency
+- **Integrated Commands**: Copy/view command functionality directly within checklist reduces cognitive load
+- **Better Spacing**: Generous spacing throughout CLI simulator improves readability
+- **Professional CLI Feel**: Realistic command outputs with proper spacing and feedback
+
+**Technical Quality**:
+- **TypeScript Safety**: All changes maintain full type coverage with no compilation errors
+- **Mobile Responsive**: All enhancements work properly on mobile devices
+- **Component Reusability**: Changes don't break shared component architecture
+- **Design Consistency**: All improvements follow established design system patterns
+
+#### **ADDITIONAL UI/UX FIXES COMPLETED**
+
+**Status**: ✅ **ALL CRITICAL UI ISSUES RESOLVED**
+
+**Additional Fixes Applied**:
+
+1. **✅ Fixed Step 2 Validation Logic**:
+   - Removed proverAddress and privateKey validation requirements for local mode
+   - Step 2 button now enables correctly when only checklist is completed
+   - No more greyed out button when input fields are hidden
+
+2. **✅ Enhanced Help Icon Styling**:
+   - **Bigger Size**: Increased from 28px (w-7 h-7) to 32px (w-8 h-8)
+   - **Brand Pink Color**: Changed from gray to succinct-pink with 2px border
+   - **Center Alignment**: Added self-center and proper flex alignment
+   - **Hover Effect**: Pink background with white text on hover
+   - **Applied Across All Flows**: Local, cloud, and one-click simulators
+
+3. **✅ Improved CLI Spacing & Copy Buttons**:
+   - **Enhanced Terminal Layout**: Increased padding from 6px to 8px for better breathing room
+   - **Command Spacing**: Increased space-y from 6 to 8 for better separation
+   - **Copy Buttons**: Added copy buttons to ALL commands (not just copyable ones)
+   - **Better Code Blocks**: Increased padding from py-3 to py-4 with better visual styling
+   - **Enhanced Hover States**: Added subtle shadows and improved hover effects
+
+4. **✅ Fixed iframe Popup Padding**:
+   - **Increased Modal Padding**: Changed from p-md to p-8 for generous spacing around iframe
+   - **Removed Conflicting Padding**: Cleaned up iframe container padding conflicts
+   - **Better Visual Hierarchy**: Proper spacing between modal header and content
+
+5. **✅ Better Visual Alignment**:
+   - **Help Icon Positioning**: Center-aligned with title text using flex alignment
+   - **Consistent Spacing**: 6px gap between content and help icons
+   - **Professional Layout**: Clean, organized appearance across all checklist items
+
+**User Experience Impact**:
+- **No More Broken Buttons**: Step 2 progression works correctly in local mode
+- **Clear Visual Hierarchy**: Prominent, branded help icons are easy to spot and use
+- **Professional CLI Feel**: Proper spacing and copy functionality for all commands
+- **Polished Modals**: Generous padding makes tutorial viewing more comfortable
+- **Consistent Branding**: Help icons now use brand pink color throughout
+
+**Build Status**: ✅ **TypeScript compilation successful with 0 errors**
+
+#### **FINAL COMPREHENSIVE UI/UX OVERHAUL COMPLETED**
+
+**Status**: ✅ **ALL CRITICAL UI/UX ISSUES RESOLVED**
+
+**Comprehensive Fixes Applied**:
+
+1. **✅ CLI Simulator Activation & Padding**:
+   - **Proper Activation Cards**: CLI now has dedicated activation cards with descriptions
+   - **Better Padding**: Increased padding from p-4 to p-6 with proper spacing
+   - **Enhanced Visual Hierarchy**: Clear separation between activation and execution
+   - **Professional Layout**: Cards with subtle backgrounds and proper borders
+
+2. **✅ Cloud Simulator Input Fields Removed**:
+   - **Step 2 & 3 Fixed**: Removed input fields from both Succinct and Vast.ai steps
+   - **Validation Logic Updated**: Only requires checklist completion, no input validation
+   - **No More Greyed Buttons**: All continue buttons work correctly
+
+3. **✅ Next Button Repositioning**:
+   - **Moved Above CLI**: Continue buttons now appear before CLI simulators in all flows
+   - **Reduced Scrolling**: Users don't need to scroll past CLI to continue
+   - **Better UX Flow**: Clear progression path without confusion
+
+4. **✅ Copy Button Responsiveness**:
+   - **Visual Feedback**: Buttons show "Copied!" message for 1 second
+   - **Active States**: Added `active:scale-95` for tactile button press feel
+   - **Proper Async Handling**: Uses proper async/await for clipboard API
+   - **Enhanced Transitions**: Better hover and click animations
+
+5. **✅ Mobile Responsiveness**:
+   - **Hidden CLI on Mobile**: CLI simulators hidden below `md` breakpoint using `hidden md:block`
+   - **Touch-Friendly**: All buttons optimized for mobile touch interactions
+   - **Responsive Layout**: Proper spacing and sizing on all screen sizes
+
+6. **✅ Cloud Deployment Inline Commands**:
+   - **Integrated Commands**: Commands now embedded within checklist items like local simulator
+   - **Copy & View Functionality**: Each step has copy command and expandable command view
+   - **Three Clear Steps**: Browse instance → SSH connect → Deploy prover
+   - **Quick Actions**: Direct links to Vast.ai and immediate command copying
+
+7. **✅ Enhanced Copy Button Experience**:
+   - **Immediate Feedback**: "Copied!" confirmation appears instantly
+   - **Visual Scale Effect**: Buttons scale down on click for tactile feedback
+   - **Professional Styling**: Consistent pink branding and hover states
+   - **Terminal Commands**: All CLI commands now have responsive copy buttons
+
+8. **✅ Improved Layout & Spacing**:
+   - **Generous Padding**: 6-8px padding throughout for better breathing room
+   - **Card-Based Design**: CLI activation in professional cards with descriptions
+   - **Mobile-First**: CLI complexity hidden on mobile for cleaner experience
+   - **Visual Hierarchy**: Clear separation between actions and optional CLI tools
+
+**User Experience Impact**:
+- **No Scrolling Required**: Next buttons above CLI prevent unnecessary scrolling
+- **Touch-Responsive**: All copy buttons provide immediate visual and tactile feedback
+- **Mobile Optimized**: Clean experience without overwhelming CLI on small screens
+- **Consistent Interface**: Local and cloud simulators now have identical UX patterns
+- **Professional Feel**: Card-based CLI activation with proper descriptions and spacing
+- **Faster Workflow**: Inline commands reduce context switching and cognitive load
+
+**Technical Quality**:
+- ✅ **Build Successful**: TypeScript compilation with 0 errors (697KB bundle)
+- ✅ **Type Safety**: Proper async/await handling and event typing
+- ✅ **Performance**: Optimized animations and state management
+- ✅ **Accessibility**: Proper button semantics and keyboard navigation
+- ✅ **Mobile Performance**: Reduced complexity on mobile devices
+
+**Cross-Platform Consistency**:
+All improvements apply to **local simulator**, **cloud simulator**, AND **one-click setup** ensuring a unified, professional experience across all prover deployment methods.
+
+---
