@@ -697,6 +697,192 @@ async function searchContainerInstances(apiKey, gpuType, maxPrice = 1.0, minReli
   }
 }
 
+// ====== RETRY DEPLOYMENT SYSTEM ======
+
+// Check instance logs for success/failure patterns
+async function checkInstanceLogs(apiKey, instanceId) {
+  try {
+    console.log(`📋 Checking logs for instance ${instanceId}...`);
+    
+    // Request logs from Vast.ai
+    const requestResponse = await axios.put(
+      `https://console.vast.ai/api/v0/instances/request_logs/${instanceId}/`,
+      {},
+      { 
+        headers: { 
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        timeout: 10000 
+      }
+    );
+    
+    if (!requestResponse.data || !requestResponse.data.success) {
+      return { status: 'unknown', reason: 'Log request failed' };
+    }
+    
+    // Wait for logs to be generated
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    
+    // Fetch actual logs from S3
+    const logUrl = requestResponse.data.result_url || requestResponse.data.temp_download_url || requestResponse.data.url;
+    if (!logUrl) {
+      return { status: 'unknown', reason: 'No log URL provided' };
+    }
+    
+    const logResponse = await axios.get(logUrl, { timeout: 10000 });
+    const logs = logResponse.data;
+    
+    console.log(`📝 Analyzing logs (${logs.length} chars)...`);
+    
+    // SUCCESS PATTERNS - CPU prover mode working
+    const successPatterns = [
+      'no CUDA support detected, using CPU prover',
+      'Starting Node on Succinct Network',
+      'Found one unassigned request to bid on',
+      'Submitting a bid'
+    ];
+    
+    // FAILURE PATTERNS - Error loops and crashes  
+    const failurePatterns = [
+      'Docker is not available or you don\'t have the necessary permissions',
+      'permission denied',
+      'manifest for public.ecr.aws/succinct-labs/spn-node:latest not found',
+      'Error response from daemon',
+      'No such container',
+      'Container exited with code',
+      'OCI runtime create failed'
+    ];
+    
+    // Check for failure patterns first
+    for (const pattern of failurePatterns) {
+      if (logs.includes(pattern)) {
+        console.log(`❌ Failure detected: ${pattern}`);
+        return { 
+          status: 'failed', 
+          reason: pattern,
+          logs: logs.slice(-500) // Last 500 chars for debugging
+        };
+      }
+    }
+    
+    // Check for success patterns
+    const successCount = successPatterns.filter(pattern => logs.includes(pattern)).length;
+    if (successCount >= 2) {
+      console.log(`✅ Success detected! Found ${successCount} success indicators`);
+      return { 
+        status: 'success', 
+        reason: `CPU prover mode active with ${successCount} success indicators`,
+        logs: logs.slice(-500)
+      };
+    }
+    
+    // If no clear patterns, check if it's still starting up
+    if (logs.length < 100) {
+      return { status: 'starting', reason: 'Container still initializing' };
+    }
+    
+    return { 
+      status: 'unknown', 
+      reason: 'No clear success or failure patterns detected',
+      logs: logs.slice(-500)
+    };
+    
+  } catch (error) {
+    console.error('🚨 Log checking failed:', error.message);
+    return { status: 'unknown', reason: `Log check error: ${error.message}` };
+  }
+}
+
+// Cleanup failed instance
+async function cleanupFailedInstance(apiKey, instanceId, reason) {
+  try {
+    console.log(`🗑️ Cleaning up failed instance ${instanceId}: ${reason}`);
+    
+    const response = await axios.delete(
+      createVastAiUrl(`/instances/${instanceId}/`, apiKey),
+      { headers: createVastAiHeaders(), timeout: 15000 }
+    );
+    
+    if (response.data && response.data.success) {
+      console.log(`✅ Successfully destroyed instance ${instanceId}`);
+      return true;
+    } else {
+      console.log(`⚠️ Destroy request sent for ${instanceId} - response: ${JSON.stringify(response.data)}`);
+      return true; // Consider it successful even if response is unclear
+    }
+    
+  } catch (error) {
+    console.error(`🚨 Failed to cleanup instance ${instanceId}:`, error.message);
+    return false; // Don't fail the whole process, just log the cleanup failure
+  }
+}
+
+// Main retry deployment function with log-based monitoring
+async function deployWithRetry(apiKey, offers, proverAddress, privateKey, gpuType) {
+  const maxRetries = Math.min(5, offers.length);
+  console.log(`🔄 Starting retry deployment - will try ${maxRetries} offers if needed`);
+  
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    const offer = offers[attempt - 1];
+    console.log(`\n🚀 Attempt ${attempt}/${maxRetries} - Trying offer ${offer.id} on host ${offer.host_id}`);
+    
+    try {
+      // Deploy instance
+      const deployResult = await deployDockerContainer(apiKey, offer.id, proverAddress, privateKey, gpuType);
+      const instanceId = deployResult.instanceId;
+      
+      console.log(`⏳ Waiting 45 seconds for instance ${instanceId} to start up...`);
+      await new Promise(resolve => setTimeout(resolve, 45000));
+      
+      // Check logs for success/failure
+      const logResult = await checkInstanceLogs(apiKey, instanceId);
+      
+      if (logResult.status === 'success') {
+        console.log(`🎉 SUCCESS! Instance ${instanceId} is working with CPU prover mode`);
+        return {
+          ...deployResult,
+          attempt: attempt,
+          totalAttempts: maxRetries,
+          logStatus: logResult,
+          retryHistory: `Succeeded on attempt ${attempt}/${maxRetries}`
+        };
+      }
+      
+      if (logResult.status === 'failed') {
+        console.log(`❌ Instance ${instanceId} failed: ${logResult.reason}`);
+        await cleanupFailedInstance(apiKey, instanceId, logResult.reason);
+        
+        if (attempt < maxRetries) {
+          console.log(`🔄 Retrying with next offer...`);
+          continue;
+        }
+      }
+      
+      if (logResult.status === 'starting' || logResult.status === 'unknown') {
+        console.log(`❌ Instance ${instanceId} not ready after 45 seconds: ${logResult.reason}`);
+        console.log(`🗑️ Destroying instance and trying next offer...`);
+        await cleanupFailedInstance(apiKey, instanceId, `Timeout after 45 seconds: ${logResult.reason}`);
+        
+        if (attempt < maxRetries) {
+          console.log(`🔄 Retrying with next offer...`);
+          continue;
+        }
+      }
+      
+    } catch (error) {
+      console.error(`🚨 Attempt ${attempt} failed:`, error.message);
+      
+      if (attempt < maxRetries) {
+        console.log(`🔄 Retrying with next offer...`);
+        continue;
+      }
+    }
+  }
+  
+  throw new Error(`❌ All ${maxRetries} deployment attempts failed. No working instance found.`);
+}
+
 // Docker container deployment function
 async function deployDockerContainer(apiKey, offerId, proverAddress, privateKey, gpuType) {
   try {
@@ -720,7 +906,7 @@ async function deployDockerContainer(apiKey, offerId, proverAddress, privateKey,
         PROVER_ADDRESS: proverAddress,
         SUCCINCT_RPC_URL: 'https://rpc.sepolia.succinct.xyz',
         PGUS_PER_SECOND: '10485606',
-        PROVE_PER_BPGU: '1.01'
+        PROVE_PER_BPGU: '1.01',
       },
       gpu_required: true,  // Ensure GPU access
       gpu_count: 1,        // Single GPU requirement
@@ -769,27 +955,89 @@ async function deployDockerContainer(apiKey, offerId, proverAddress, privateKey,
   }
 }
 
-// Create Docker container instance endpoint (Docker-based deployment)
+// Create Docker container instance endpoint with automatic retry system
 app.post('/api/vast/create', async (req, res) => {
   try {
-    const { apiKey, offerId, proverAddress, privateKey, gpuType } = req.body;
+    const { apiKey, offerId, proverAddress, privateKey, gpuType, enableRetry = true } = req.body;
     
-    if (!apiKey || !offerId || !proverAddress) {
+    if (!apiKey || !proverAddress) {
       return res.status(400).json({
-        error: 'apiKey, offerId, and proverAddress are required'
+        error: 'apiKey and proverAddress are required'
       });
     }
 
-    console.log(`🐳 Starting Docker container deployment with offer ID: ${offerId}...`);
+    // If retry is disabled or specific offerId provided, use legacy single deployment
+    if (!enableRetry || offerId) {
+      if (!offerId) {
+        return res.status(400).json({
+          error: 'offerId is required when retry is disabled'
+        });
+      }
+      
+      console.log(`🐳 Starting single Docker container deployment with offer ID: ${offerId}...`);
+      const deploymentResult = await deployDockerContainer(apiKey, offerId, proverAddress, privateKey, gpuType);
+      res.json(deploymentResult);
+      return;
+    }
+
+    // RETRY SYSTEM: Search for multiple offers and deploy with automatic retry
+    console.log(`🔄 Starting automatic retry deployment for prover: ${proverAddress}`);
+    console.log(`🎯 Target GPU: ${gpuType || 'any available'}`);
     
-    // Deploy Docker container using official Succinct image
-    const deploymentResult = await deployDockerContainer(apiKey, offerId, proverAddress, privateKey, gpuType);
+    // Search for available offers
+    const searchResult = await searchContainerInstances(apiKey, gpuType, 1.0, 0.5);
     
+    if (!searchResult.instances || searchResult.instances.length === 0) {
+      return res.status(404).json({
+        error: 'No suitable instances found',
+        message: searchResult.userFriendlyMessage || 'No container instances available',
+        retryHistory: 'Failed at search phase - no offers found',
+        searchResult: searchResult
+      });
+    }
+    
+    console.log(`🎯 Found ${searchResult.instances.length} potential offers to try`);
+    
+    // Convert search results to offers format expected by retry system
+    const offers = searchResult.instances.map(instance => ({
+      id: instance.id,
+      host_id: instance.host_id,
+      gpu_name: instance.gpu_name,
+      dph_total: instance.dph_total,
+      reliability2: instance.reliability2
+    }));
+    
+    // Deploy with retry system
+    const deploymentResult = await deployWithRetry(apiKey, offers, proverAddress, privateKey, gpuType);
+    
+    // Add search metadata to result
+    deploymentResult.searchResult = {
+      totalOffers: searchResult.total,
+      triableOffers: offers.length,
+      gpuTypesFound: searchResult.gpuTypesFound
+    };
+    
+    console.log(`🎉 Retry deployment completed successfully!`);
     res.json(deploymentResult);
     
   } catch (error) {
-    console.error('🚨 Docker deployment failed:', error.message);
-    handleVastAiError(error, res);
+    console.error('🚨 Retry deployment failed:', error.message);
+    
+    // Enhanced error response with retry information
+    const errorResponse = {
+      error: error.message,
+      retryHistory: error.retryHistory || 'Failed during retry process',
+      timestamp: new Date().toISOString()
+    };
+    
+    // Try to extract status code from error
+    if (error.response?.status) {
+      res.status(error.response.status).json(errorResponse);
+    } else if (error.message.includes('No working instance found')) {
+      res.status(503).json(errorResponse);
+    } else {
+      handleVastAiError(error, res);
+    }
   }
 });
 

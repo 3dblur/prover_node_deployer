@@ -40,25 +40,20 @@ export class DeploymentService {
         throw new Error('No available container instances found');
       }
 
-      onProgress?.({ step: 'instance-found', message: `Found ${searchResults.instances.length} suitable instances, selecting best option...`, progress: 30, status: 'running' });
+      onProgress?.({ step: 'instance-found', message: `Found ${searchResults.instances.length} suitable instances, enabling automatic retry system...`, progress: 30, status: 'running' });
 
-      const selectedOffer = searchResults.instances[0]; // Best priced instance
-      const offerAskId = selectedOffer.ask_contract_id || selectedOffer.id;
-      if (!offerAskId) {
-        throw new Error('No ask ID found in selected instance');
-      }
+      onProgress?.({ step: 'docker-setup', message: 'Preparing Docker container deployment with retry system...', progress: 50, status: 'running' });
 
-      onProgress?.({ step: 'docker-setup', message: 'Preparing Docker container deployment...', progress: 50, status: 'running' });
+      onProgress?.({ step: 'creating', message: 'Deploying with automatic retry - will try multiple instances until successful...', progress: 70, status: 'running' });
 
-      onProgress?.({ step: 'creating', message: 'Deploying official Succinct Docker container with GPU support...', progress: 70, status: 'running' });
-
-      // Deploy Docker container using the official Succinct image directly
+      // Deploy Docker container using the retry system (no specific offerId)
       const result = await this.vastProxy.createDockerContainer({
         apiKey,
-        offerId: offerAskId,
+        // offerId: removed to enable retry system
         proverAddress,
         privateKey,
-        gpuType
+        gpuType,
+        enableRetry: true  // Explicitly enable retry system
       });
 
       onProgress?.({ step: 'completed', message: `Official Succinct Docker container deployed! Startup time: ${result.estimatedStartupTime}`, progress: 100, status: 'completed', details: result.instanceId });

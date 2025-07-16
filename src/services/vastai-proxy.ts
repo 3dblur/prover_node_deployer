@@ -30,7 +30,7 @@ export interface DeploymentProgress {
 }
 
 class VastAIProxyService {
-  private baseUrl = 'http://localhost:3002/api/vast'
+  private baseUrl = 'http://localhost:3001/api/vast'
   
   async validateApiKey(apiKey: string): Promise<{ valid: boolean; error?: string; details?: any }> {
     try {
@@ -242,13 +242,16 @@ class VastAIProxyService {
 
   async createDockerContainer(request: {
     apiKey: string;
-    offerId: string;
+    offerId?: string;  // Make offerId optional
     proverAddress: string;
     privateKey?: string;
     gpuType: string;
+    enableRetry?: boolean;  // Add enableRetry option
   }): Promise<any> {
     try {
       console.log('🐳 Creating Docker container using official Succinct image via backend proxy...')
+      console.log('🔄 Retry system enabled:', request.enableRetry !== false)
+      
       const response = await fetch(`${this.baseUrl}/create`, {
         method: 'POST',
         headers: {
@@ -256,10 +259,11 @@ class VastAIProxyService {
         },
         body: JSON.stringify({
           apiKey: request.apiKey,
-          offerId: request.offerId,
+          offerId: request.offerId,  // Only send if provided
           proverAddress: request.proverAddress,
           privateKey: request.privateKey,
-          gpuType: request.gpuType
+          gpuType: request.gpuType,
+          enableRetry: request.enableRetry !== false  // Default to true
         })
       })
       
