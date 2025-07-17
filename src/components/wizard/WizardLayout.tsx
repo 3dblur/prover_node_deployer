@@ -13,43 +13,48 @@ interface WizardLayoutProps {
   steps: WizardStep[]
   currentStepIndex: number
   className?: string
+  heading?: string
+  subheading?: string
 }
 
 export function WizardLayout({
   children,
   steps,
-  // currentStepIndex,
-  className
+  className,
+  heading,
+  subheading
 }: WizardLayoutProps) {
   return (
     <div className={cn('min-h-screen bg-bg-default', className)}>
-      {/* Container with proper 1400px max-width and spacing */}
       <div className="w-full px-4" style={{ maxWidth: '1400px', margin: '0 auto' }}>
         <div className="py-8">
           {/* Header Section */}
           <div className="mb-12">
             <div className="text-center mb-12">
-              <h1 className="font-oracle text-3xl font-bold text-text-primary mb-6">
-                Prover Deployment Setup
-              </h1>
-              <p className="font-viafont text-base text-text-secondary max-w-2xl mx-auto">
-                Complete the required tasks on each platform, then provide your credentials for one-click deployment.
-              </p>
+              {heading && (
+                <h1 className="font-oracle text-3xl font-bold text-text-primary mb-6">
+                  {heading}
+                </h1>
+              )}
+              {subheading && (
+                <p className="font-viafont text-base text-text-secondary max-w-2xl mx-auto">
+                  {subheading}
+                </p>
+              )}
             </div>
 
             {/* Desktop Step Progress Indicator */}
             <div className="hidden md:flex items-center justify-center space-x-8 mb-12">
               {steps.map((step, index) => (
                 <div key={step.id} className="flex items-center">
-                  {/* Step Circle */}
                   <div className="flex items-center">
                     <div className={cn(
                       'flex items-center justify-center w-10 h-10 rounded-full border-2 transition-colors duration-200',
-                      step.status === 'completed' 
-                        ? 'bg-status-success border-status-success text-white' 
+                      step.status === 'completed'
+                        ? 'bg-status-success border-status-success text-white'
                         : step.status === 'current'
-                        ? 'bg-succinct-pink border-succinct-pink text-white'
-                        : 'bg-bg-default border-border-default text-text-secondary'
+                          ? 'bg-succinct-pink border-succinct-pink text-white'
+                          : 'bg-bg-default border-border-default text-text-secondary'
                     )}>
                       {step.status === 'completed' ? (
                         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -59,8 +64,6 @@ export function WizardLayout({
                         <span className="font-viafont text-sm font-medium">{index + 1}</span>
                       )}
                     </div>
-                    
-                    {/* Step Info */}
                     <div className="ml-4">
                       <div className={cn(
                         'font-viafont text-sm font-medium',
@@ -73,10 +76,8 @@ export function WizardLayout({
                       </div>
                     </div>
                   </div>
-
-                  {/* Connector Line */}
                   {index < steps.length - 1 && (
-                    <div className="flex-1 h-px bg-border-subtle mx-6 min-w-[60px]"></div>
+                    <div className="flex-1 h-px bg-border-subtle mx-6 min-w-[60px]" />
                   )}
                 </div>
               ))}
@@ -88,11 +89,11 @@ export function WizardLayout({
                 <div key={step.id} className="flex flex-col items-center flex-1">
                   <div className={cn(
                     'flex items-center justify-center w-8 h-8 rounded-full border-2 transition-colors duration-200 mb-2',
-                    step.status === 'completed' 
-                      ? 'bg-status-success border-status-success text-white' 
+                    step.status === 'completed'
+                      ? 'bg-status-success border-status-success text-white'
                       : step.status === 'current'
-                      ? 'bg-succinct-pink border-succinct-pink text-white'
-                      : 'bg-bg-default border-border-default text-text-secondary'
+                        ? 'bg-succinct-pink border-succinct-pink text-white'
+                        : 'bg-bg-default border-border-default text-text-secondary'
                   )}>
                     {step.status === 'completed' ? (
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -123,4 +124,4 @@ export function WizardLayout({
       </div>
     </div>
   )
-} 
+}

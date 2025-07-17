@@ -157,6 +157,8 @@ export function LocalSetupPage() {
   return (
     <>
       <WizardLayout
+        heading="Local Prover Setup Guide"
+        subheading="Complete the required tasks, and follow the instructions for each step to deploy your prover."
         steps={wizardSteps}
         currentStepIndex={state.currentStep}
       >

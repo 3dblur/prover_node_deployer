@@ -386,6 +386,8 @@ export function OneClickSetup() {
   return (
     <>
       <WizardLayout
+        heading="No-Code Prover Deployment"
+        subheading="Complete the required tasks on each platform, then provide your credentials for No-Code Prover Deployment."
         steps={wizardSteps}
         currentStepIndex={currentStep}
       >

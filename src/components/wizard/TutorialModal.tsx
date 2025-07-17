@@ -54,7 +54,8 @@ export function TutorialModal({
           className
         )}>
           {/* Header */}
-          <div className="flex items-center justify-between p-md border-b border-light-gray">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-light-gray">
+            
             <h3 className="font-inter text-heading-sub text-black pr-md">
               {title}
             </h3>

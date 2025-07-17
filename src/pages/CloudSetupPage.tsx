@@ -183,6 +183,8 @@ export function CloudSetupPage() {
   return (
     <>
       <WizardLayout
+        heading="Cloud Prover Setup Guide"
+        subheading="Complete the required tasks on each platform, and follow the instructions for each step to deploy your prover."
         steps={wizardSteps}
         currentStepIndex={state.currentStep}
       >
