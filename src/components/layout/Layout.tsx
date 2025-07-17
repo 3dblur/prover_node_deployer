@@ -60,7 +60,7 @@ export function Layout({ children }: LayoutProps) {
                 rel="noopener noreferrer"
                 className="h-10 w-10 flex items-center justify-center bg-white border border-border-default rounded hover:opacity-80 transition"
               >
-                <img src="src/components/layout/sus.png" alt="Succinct" className="w-5 h-5 object-contain" />
+                <img src="src/components/layout/sus.svg" alt="Succinct" className="w-5 h-5 object-contain" />
               </a>
             </div>
           </div>
